@@ -1,0 +1,26 @@
+{
+  "upstream": "tightenco/ziggy",
+  "npm_package": "ziggy-js",
+  "version": "2.7.0",
+  "commit": "332b33cdffae2a110312a19932f7344374653855",
+  "license": "MIT",
+  "repository": "https://github.com/tighten/ziggy",
+  "synced_by": "scripts/sync-ziggy-js.py",
+  "files": {
+    "index.d.ts": {
+      "source": "src/js/index.d.ts",
+      "bytes": 8130,
+      "sha256": "7f704ba774afc70bf32640ac3ca94d482dde7bcdd73daf29f67405fd61afce80"
+    },
+    "index.js": {
+      "source": "dist/index.js",
+      "bytes": 19426,
+      "sha256": "d21884f48c072025c987d55422518c7cc16ddff89acb83fc00a4bf166d29b27d"
+    },
+    "route.umd.js": {
+      "source": "dist/route.umd.js",
+      "bytes": 19111,
+      "sha256": "b1e9fc7f73f93df969d9d8bd46e3c85d47492f590402ebb6f6728cb3be553fd3"
+    }
+  }
+}

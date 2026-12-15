@@ -1,11 +1,13 @@
 laravel-rust-js-routes
 Copyright (c) 2026 Bowerbird SI. MIT License (see LICENSE).
 
-This software reproduces the behaviour of, and includes code translated from, the following project.
-That code remains under the project's licence, whose notice follows.
+This software reproduces the behaviour of, includes code translated from, and bundles
+verbatim JavaScript helper assets (`ziggy-js`: `dist/route.umd.js`, `dist/index.js`,
+`src/js/index.d.ts`) from the following project.
+Those files remain under the project's licence, whose notice follows.
 
 --------------------------------------------------------------------------------
-tightenco/ziggy v2.7.0
+tightenco/ziggy (and ziggy-js) v2.7.0
 https://github.com/tighten/ziggy
 Licence: MIT
 

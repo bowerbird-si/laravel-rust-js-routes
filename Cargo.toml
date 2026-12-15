@@ -12,8 +12,13 @@ homepage = "https://oss.bowerbird.si/js-routes/"
 authors = ["Bowerbird SI"]
 
 [workspace.dependencies]
-# The framework, when a crate needs it (add `laravel-rust.workspace = true` to that crate):
-# laravel-rust = { version = "0.3", default-features = false }
+indexmap = { version = "2", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+# 1.0.157 is the first version without RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+thiserror = "2"
+url = "2"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "deny"

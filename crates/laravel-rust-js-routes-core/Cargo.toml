@@ -1,0 +1,28 @@
+[package]
+name = "laravel-rust-js-routes-core"
+description = "Rust port of tightenco/ziggy: framework-free named route filtering, script-safe HTML output, file and TypeScript generation, and the ziggy-js route() helper. Community package, not affiliated with Laravel."
+documentation = "https://docs.rs/laravel-rust-js-routes-core"
+readme = "README.md"
+keywords = ["laravel", "js-routes", "ziggy", "tightenco", "routes"]
+categories = ["web-programming"]
+include = ["src/**", "assets/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+indexmap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

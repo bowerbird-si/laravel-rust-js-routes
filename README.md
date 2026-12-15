@@ -57,10 +57,11 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-js-routes/blob/main
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
 | `laravel-rust-js-routes` | none | — | — | 1.99 |
+| `laravel-rust-js-routes-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-1 tests · 45 PHP fixtures (counted by `kit readme`)
+15 tests · 45 PHP fixtures (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
