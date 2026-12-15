@@ -1,7 +1,7 @@
 # laravel-rust-js-routes
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-js-routes/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-js-routes/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-rust-js-routes/blob/main/docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2045%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-js-routes/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-js-routes/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-rust-js-routes/blob/main/docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2045%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT AND BSD-3-Clause](https://img.shields.io/badge/licence-MIT%20AND%20BSD--3--Clause-blue?style=flat)](#status-and-licence)
 <!-- /kit:badges -->
 
 Rust port of [`tightenco/ziggy`](https://github.com/tighten/ziggy) v2.7.0: exports named Laravel for Rust routes to JavaScript with wildcard `only`/`except`/`groups` filtering, script-safe `<script>` HTML output (with CSP nonces and JSON mode), an `oxblade` `@routes` directive, the `ziggy:generate` command (ES module and TypeScript `.d.ts` output), and the upstream `ziggy-js` `route()` helper.
@@ -130,6 +130,11 @@ Third-party notices are preserved in [`NOTICE`](NOTICE).
 
 ## Status and licence
 
-Maintenance status: **active**. Community package, not affiliated with Laravel.
+<!-- kit:licence -->
+Licence: `MIT AND BSD-3-Clause`. The [MIT licence](LICENSE) covers the code.
 
-Released under the [MIT License](LICENSE).
+- `laravel-rust-js-routes`: `MIT AND BSD-3-Clause`. See [NOTICE](https://github.com/bowerbird-si/laravel-rust-js-routes/blob/main/crates/laravel-rust-js-routes/NOTICE) and [LICENSES/](https://github.com/bowerbird-si/laravel-rust-js-routes/tree/main/crates/laravel-rust-js-routes/LICENSES/) for bundled data.
+- `laravel-rust-js-routes-core`: `MIT AND BSD-3-Clause`. See [NOTICE](https://github.com/bowerbird-si/laravel-rust-js-routes/blob/main/crates/laravel-rust-js-routes-core/NOTICE) and [LICENSES/](https://github.com/bowerbird-si/laravel-rust-js-routes/tree/main/crates/laravel-rust-js-routes-core/LICENSES/) for bundled data.
+<!-- /kit:licence -->
+
+Maintenance status: **active**. Community package, not affiliated with Laravel.

@@ -36,7 +36,7 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 qs-esm v8.0.2 (bundled inside ziggy-js dist/route.umd.js and dist/index.js)
 https://www.npmjs.com/package/qs-esm
-Licence: BSD-3-Clause
+Licence: BSD-3-Clause (see LICENSES/BSD-3-Clause.txt)
 
 BSD 3-Clause License
 
