@@ -1,0 +1,424 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "laravel/framework": "v13.46.0",
+            "symfony/http-foundation": "v8.2.1",
+            "symfony/routing": "v8.2.1",
+            "tightenco/ziggy": "v2.7.0"
+        }
+    },
+    "group": "payload",
+    "cases": [
+        {
+            "id": "payload-basic-url-and-routes",
+            "out": {
+                "payload": {
+                    "url": "http://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "home": {
+                            "uri": "home",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.index": {
+                            "uri": "posts",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.show": {
+                            "uri": "posts/{post}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "parameters": [
+                                "post"
+                            ]
+                        },
+                        "posts.store": {
+                            "uri": "posts",
+                            "methods": [
+                                "POST"
+                            ]
+                        },
+                        "postComments.show": {
+                            "uri": "posts/{post}/comments/{comment}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "parameters": [
+                                "post",
+                                "comment"
+                            ],
+                            "bindings": {
+                                "comment": "uuid"
+                            }
+                        }
+                    }
+                },
+                "json": "{\"url\":\"http:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"home\":{\"uri\":\"home\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.show\":{\"uri\":\"posts\\/{post}\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"post\"]},\"posts.store\":{\"uri\":\"posts\",\"methods\":[\"POST\"]},\"postComments.show\":{\"uri\":\"posts\\/{post}\\/comments\\/{comment}\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"post\",\"comment\"],\"bindings\":{\"comment\":\"uuid\"}}}}"
+            }
+        },
+        {
+            "id": "payload-custom-url-and-port",
+            "out": {
+                "payload": {
+                    "url": "https://api.example.test:8443/sub",
+                    "port": 8443,
+                    "defaults": {},
+                    "routes": {
+                        "root": {
+                            "uri": "/",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/api.example.test:8443\\/sub\",\"port\":8443,\"defaults\":{},\"routes\":{\"root\":{\"uri\":\"\\/\",\"methods\":[\"GET\",\"HEAD\"]}}}"
+            }
+        },
+        {
+            "id": "payload-defaults-non-empty",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {
+                        "locale": "en",
+                        "version": "v1"
+                    },
+                    "routes": {
+                        "posts.show": {
+                            "uri": "{locale}/posts/{post}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "parameters": [
+                                "locale",
+                                "post"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{\"locale\":\"en\",\"version\":\"v1\"},\"routes\":{\"posts.show\":{\"uri\":\"{locale}\\/posts\\/{post}\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"locale\",\"post\"]}}}"
+            }
+        },
+        {
+            "id": "payload-domain-and-parameters-order",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "tenant.comments.show": {
+                            "uri": "posts/{post}/comments/{comment?}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "domain": "{account}.example.test",
+                            "parameters": [
+                                "account",
+                                "post",
+                                "comment"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"tenant.comments.show\":{\"uri\":\"posts\\/{post}\\/comments\\/{comment?}\",\"methods\":[\"GET\",\"HEAD\"],\"domain\":\"{account}.example.test\",\"parameters\":[\"account\",\"post\",\"comment\"]}}}"
+            }
+        },
+        {
+            "id": "payload-wheres-constraints",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "slashes": {
+                            "uri": "slashes/{slug}",
+                            "methods": [
+                                "POST"
+                            ],
+                            "wheres": {
+                                "slug": ".*"
+                            },
+                            "parameters": [
+                                "slug"
+                            ]
+                        },
+                        "users.posts.show": {
+                            "uri": "users/{id}/posts/{slug}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "wheres": {
+                                "id": "[0-9]+",
+                                "slug": "[a-z0-9-]+"
+                            },
+                            "parameters": [
+                                "id",
+                                "slug"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"slashes\":{\"uri\":\"slashes\\/{slug}\",\"methods\":[\"POST\"],\"wheres\":{\"slug\":\".*\"},\"parameters\":[\"slug\"]},\"users.posts.show\":{\"uri\":\"users\\/{id}\\/posts\\/{slug}\",\"methods\":[\"GET\",\"HEAD\"],\"wheres\":{\"id\":\"[0-9]+\",\"slug\":\"[a-z0-9-]+\"},\"parameters\":[\"id\",\"slug\"]}}}"
+            }
+        },
+        {
+            "id": "payload-bindings-multiple-scoped",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "blog.post.tag": {
+                            "uri": "blog/{category}/{post}/{tag}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "parameters": [
+                                "category",
+                                "post",
+                                "tag"
+                            ],
+                            "bindings": {
+                                "category": "id",
+                                "post": "slug",
+                                "tag": "slug"
+                            }
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"blog.post.tag\":{\"uri\":\"blog\\/{category}\\/{post}\\/{tag}\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"category\",\"post\",\"tag\"],\"bindings\":{\"category\":\"id\",\"post\":\"slug\",\"tag\":\"slug\"}}}}"
+            }
+        },
+        {
+            "id": "payload-fallbacks-ordered-last",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "home": {
+                            "uri": "home",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "users.index": {
+                            "uri": "users",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "fallback": {
+                            "uri": "{fallbackPlaceholder}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "wheres": {
+                                "fallbackPlaceholder": ".*"
+                            },
+                            "parameters": [
+                                "fallbackPlaceholder"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"home\":{\"uri\":\"home\",\"methods\":[\"GET\",\"HEAD\"]},\"users.index\":{\"uri\":\"users\",\"methods\":[\"GET\",\"HEAD\"]},\"fallback\":{\"uri\":\"{fallbackPlaceholder}\",\"methods\":[\"GET\",\"HEAD\"],\"wheres\":{\"fallbackPlaceholder\":\".*\"},\"parameters\":[\"fallbackPlaceholder\"]}}}"
+            }
+        },
+        {
+            "id": "payload-middleware-all",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "home": {
+                            "uri": "home",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.store": {
+                            "uri": "posts",
+                            "methods": [
+                                "POST"
+                            ],
+                            "middleware": [
+                                "auth",
+                                "role:admin"
+                            ]
+                        },
+                        "admin.users.index": {
+                            "uri": "admin/users",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "middleware": [
+                                "role:admin"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"home\":{\"uri\":\"home\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.store\":{\"uri\":\"posts\",\"methods\":[\"POST\"],\"middleware\":[\"auth\",\"role:admin\"]},\"admin.users.index\":{\"uri\":\"admin\\/users\",\"methods\":[\"GET\",\"HEAD\"],\"middleware\":[\"role:admin\"]}}}"
+            }
+        },
+        {
+            "id": "payload-middleware-filtered",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "posts.store": {
+                            "uri": "posts",
+                            "methods": [
+                                "POST"
+                            ],
+                            "middleware": [
+                                "auth",
+                                "verified"
+                            ]
+                        },
+                        "admin.users.index": {
+                            "uri": "admin/users",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.store\":{\"uri\":\"posts\",\"methods\":[\"POST\"],\"middleware\":[\"auth\",\"verified\"]},\"admin.users.index\":{\"uri\":\"admin\\/users\",\"methods\":[\"GET\",\"HEAD\"]}}}"
+            }
+        },
+        {
+            "id": "payload-numeric-route-names",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "a": {
+                            "uri": "a",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "3": {
+                            "uri": "3",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "b": {
+                            "uri": "b",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "404": {
+                            "uri": "{fallbackPlaceholder}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "wheres": {
+                                "fallbackPlaceholder": ".*"
+                            },
+                            "parameters": [
+                                "fallbackPlaceholder"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"a\":{\"uri\":\"a\",\"methods\":[\"GET\",\"HEAD\"]},\"3\":{\"uri\":\"3\",\"methods\":[\"GET\",\"HEAD\"]},\"b\":{\"uri\":\"b\",\"methods\":[\"GET\",\"HEAD\"]},\"404\":{\"uri\":\"{fallbackPlaceholder}\",\"methods\":[\"GET\",\"HEAD\"],\"wheres\":{\"fallbackPlaceholder\":\".*\"},\"parameters\":[\"fallbackPlaceholder\"]}}}"
+            }
+        },
+        {
+            "id": "payload-empty-routes",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": []
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":[]}"
+            }
+        },
+        {
+            "id": "payload-any-methods",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "webhook": {
+                            "uri": "webhook",
+                            "methods": [
+                                "GET",
+                                "HEAD",
+                                "POST",
+                                "PUT",
+                                "PATCH",
+                                "DELETE",
+                                "OPTIONS"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"webhook\":{\"uri\":\"webhook\",\"methods\":[\"GET\",\"HEAD\",\"POST\",\"PUT\",\"PATCH\",\"DELETE\",\"OPTIONS\"]}}}"
+            }
+        },
+        {
+            "id": "payload-cache-clear",
+            "out": {
+                "before_keys": [
+                    "home"
+                ],
+                "cached_keys": [
+                    "home"
+                ],
+                "after_clear_keys": [
+                    "home",
+                    "users.index"
+                ]
+            }
+        }
+    ]
+}

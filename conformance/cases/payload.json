@@ -1,0 +1,148 @@
+{
+  "group": "payload",
+  "cases": [
+    {
+      "id": "payload-basic-url-and-routes",
+      "fn": "payload",
+      "app_url": "http://example.test/",
+      "routes": [
+        { "methods": ["GET"], "uri": "/", "name": null },
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "posts/{post}", "name": "posts.show" },
+        { "methods": ["POST"], "uri": "posts", "name": "posts.store", "middleware": ["auth", "role:admin"] },
+        { "methods": ["GET"], "uri": "/posts/{post}/comments/{comment:uuid}", "name": "postComments.show" },
+        { "methods": ["GET"], "uri": "internal", "name": "generated::abc123" }
+      ]
+    },
+    {
+      "id": "payload-custom-url-and-port",
+      "fn": "payload",
+      "app_url": "http://example.test",
+      "url": "https://api.example.test:8443/sub/",
+      "routes": [
+        { "methods": ["GET"], "uri": "/", "name": "root" }
+      ]
+    },
+    {
+      "id": "payload-defaults-non-empty",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "defaults": { "locale": "en", "version": "v1" },
+      "routes": [
+        { "methods": ["GET"], "uri": "{locale}/posts/{post}", "name": "posts.show" }
+      ]
+    },
+    {
+      "id": "payload-domain-and-parameters-order",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "routes": [
+        {
+          "methods": ["GET"],
+          "uri": "posts/{post}/comments/{comment?}",
+          "domain": "{account}.example.test",
+          "name": "tenant.comments.show"
+        }
+      ]
+    },
+    {
+      "id": "payload-wheres-constraints",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "routes": [
+        {
+          "methods": ["POST"],
+          "uri": "slashes/{slug}",
+          "wheres": { "slug": ".*" },
+          "name": "slashes"
+        },
+        {
+          "methods": ["GET"],
+          "uri": "users/{id}/posts/{slug}",
+          "wheres": { "id": "[0-9]+", "slug": "[a-z0-9-]+" },
+          "name": "users.posts.show"
+        }
+      ]
+    },
+    {
+      "id": "payload-bindings-multiple-scoped",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "routes": [
+        {
+          "methods": ["GET"],
+          "uri": "blog/{category:id}/{post:slug}/{tag:slug}",
+          "name": "blog.post.tag"
+        }
+      ]
+    },
+    {
+      "id": "payload-fallbacks-ordered-last",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "fallback": true, "name": "fallback" },
+        { "methods": ["GET"], "uri": "users", "name": "users.index" }
+      ]
+    },
+    {
+      "id": "payload-middleware-all",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "config": { "middleware": true },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["POST"], "uri": "posts", "name": "posts.store", "middleware": ["auth", "role:admin"] },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index", "middleware": ["role:admin"] }
+      ]
+    },
+    {
+      "id": "payload-middleware-filtered",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "config": { "middleware": ["auth", "verified"] },
+      "routes": [
+        { "methods": ["POST"], "uri": "posts", "name": "posts.store", "middleware": ["web", "auth", "role:admin", "verified"] },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index", "middleware": ["role:admin"] }
+      ]
+    },
+    {
+      "id": "payload-numeric-route-names",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "a", "name": "a" },
+        { "methods": ["GET"], "uri": "3", "name": "3" },
+        { "methods": ["GET"], "uri": "b", "name": "b" },
+        { "fallback": true, "name": "404" }
+      ]
+    },
+    {
+      "id": "payload-empty-routes",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "routes": []
+    },
+    {
+      "id": "payload-any-methods",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "routes": [
+        { "methods": ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], "uri": "webhook", "name": "webhook" }
+      ]
+    },
+    {
+      "id": "payload-cache-clear",
+      "fn": "cache_clear",
+      "app_url": "https://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" }
+      ],
+      "added_routes": [
+        { "methods": ["GET"], "uri": "users", "name": "users.index" }
+      ]
+    }
+  ]
+}

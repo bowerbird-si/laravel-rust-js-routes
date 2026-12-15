@@ -1,0 +1,117 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "laravel/framework": "v13.46.0",
+            "symfony/http-foundation": "v8.2.1",
+            "symfony/routing": "v8.2.1",
+            "tightenco/ziggy": "v2.7.0"
+        }
+    },
+    "group": "blade",
+    "cases": [
+        {
+            "id": "blade-full-script-with-helper",
+            "out": {
+                "calls": [
+                    {
+                        "mode": "script_with_helper",
+                        "open_tag": "<script type=\"text/javascript\">",
+                        "ziggy_json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]}}}",
+                        "includes_route_function": true,
+                        "route_function_sha256": "b1e9fc7f73f93df969d9d8bd46e3c85d47492f590402ebb6f6728cb3be553fd3",
+                        "close_tag": "</script>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "blade-full-script-skip-route-function",
+            "out": {
+                "calls": [
+                    {
+                        "mode": "script_no_helper",
+                        "html": "<script type=\"text/javascript\">const Ziggy={\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]}}};</script>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "blade-script-with-nonce",
+            "out": {
+                "calls": [
+                    {
+                        "mode": "script_no_helper",
+                        "html": "<script type=\"text/javascript\" nonce=\"nonce-abc123\">const Ziggy={\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]}}};</script>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "blade-json-mode",
+            "out": {
+                "calls": [
+                    {
+                        "mode": "json",
+                        "html": "<script id=\"ziggy-routes-json\" type=\"application/json\">{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]}}}</script>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "blade-repeated-calls-merge-script",
+            "out": {
+                "calls": [
+                    {
+                        "mode": "script_no_helper",
+                        "html": "<script type=\"text/javascript\" nonce=\"nonce-1\">const Ziggy={\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]}}};</script>"
+                    },
+                    {
+                        "mode": "merge",
+                        "html": "<script type=\"text/javascript\" nonce=\"nonce-1\">Object.assign(Ziggy.routes,{\"admin.users.index\":{\"uri\":\"admin\\/users\",\"methods\":[\"GET\",\"HEAD\"]}});</script>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "blade-json-does-not-mark-generated",
+            "out": {
+                "calls": [
+                    {
+                        "mode": "json",
+                        "html": "<script id=\"ziggy-routes-json\" type=\"application/json\">{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]}}}</script>"
+                    },
+                    {
+                        "mode": "script_no_helper",
+                        "html": "<script type=\"text/javascript\">const Ziggy={\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]}}};</script>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "blade-group-list-with-nonce",
+            "out": {
+                "calls": [
+                    {
+                        "mode": "script_no_helper",
+                        "html": "<script type=\"text/javascript\" nonce=\"csp-xyz\">const Ziggy={\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]},\"users.show\":{\"uri\":\"users\\/{user}\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"user\"]}}};</script>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "blade-compile-directives",
+            "out": {
+                "compiled": {
+                    "@routes": "<?php echo app('Tighten\\Ziggy\\BladeRouteGenerator')->generate(); ?>",
+                    "@routes('admin')": "<?php echo app('Tighten\\Ziggy\\BladeRouteGenerator')->generate('admin'); ?>",
+                    "@routes(['admin', 'guest'])": "<?php echo app('Tighten\\Ziggy\\BladeRouteGenerator')->generate(['admin', 'guest']); ?>",
+                    "@routes(null, 'nonce')": "<?php echo app('Tighten\\Ziggy\\BladeRouteGenerator')->generate(null, 'nonce'); ?>",
+                    "@routes(nonce: 'nonce')": "<?php echo app('Tighten\\Ziggy\\BladeRouteGenerator')->generate(nonce: 'nonce'); ?>",
+                    "@routes(json: true)": "<?php echo app('Tighten\\Ziggy\\BladeRouteGenerator')->generate(json: true); ?>"
+                }
+            }
+        }
+    ]
+}

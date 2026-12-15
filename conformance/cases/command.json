@@ -1,0 +1,127 @@
+{
+  "group": "command",
+  "cases": [
+    {
+      "id": "command-default-file",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "posts/{post}/comments", "name": "postComments.index" },
+        { "methods": ["GET"], "uri": "slashes/{slug}", "wheres": { "slug": ".*" }, "name": "slashes" }
+      ],
+      "args": {}
+    },
+    {
+      "id": "command-custom-url-and-defaults",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "defaults": { "locale": "en" },
+      "routes": [
+        { "methods": ["GET"], "uri": "posts/{post}/comments", "name": "postComments.index" }
+      ],
+      "args": { "url": "http://example.org" }
+    },
+    {
+      "id": "command-custom-relative-url",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "posts/{post}/comments", "name": "postComments.index" }
+      ],
+      "args": { "url": "/foo/bar" }
+    },
+    {
+      "id": "command-except-option",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "posts/{post}/comments", "name": "postComments.index" },
+        { "methods": ["GET"], "uri": "slashes/{slug}", "wheres": { "slug": ".*" }, "name": "slashes" },
+        { "methods": ["GET"], "uri": "admin", "name": "admin.dashboard" }
+      ],
+      "args": { "except": "admin.*" }
+    },
+    {
+      "id": "command-only-option",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "posts/{post}/comments", "name": "postComments.index" },
+        { "methods": ["GET"], "uri": "slashes/{slug}", "wheres": { "slug": ".*" }, "name": "slashes" },
+        { "methods": ["GET"], "uri": "admin", "name": "admin.dashboard" }
+      ],
+      "args": { "only": "postComments.index,slashes" }
+    },
+    {
+      "id": "command-group-option",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "config": {
+        "except": ["admin.*"],
+        "groups": { "admin": ["admin.*"] }
+      },
+      "routes": [
+        { "methods": ["GET"], "uri": "posts/{post}/comments", "name": "postComments.index" },
+        { "methods": ["GET"], "uri": "admin", "name": "admin.dashboard" }
+      ],
+      "args": { "path": "resources/js/admin.js", "group": "admin" }
+    },
+    {
+      "id": "command-types-file",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["POST"], "uri": "posts/{post}/comments", "name": "comments.store" },
+        { "methods": ["GET"], "uri": "posts/{post}/comments/{comment:uuid}", "name": "comments.show" },
+        { "methods": ["POST"], "uri": "posts/{post}/reactions/{reaction?}", "name": "reactions.store" }
+      ],
+      "args": { "types": true }
+    },
+    {
+      "id": "command-types-only",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "config": { "output": { "path": "resources/js/custom.js" } },
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" }
+      ],
+      "args": { "types_only": true }
+    },
+    {
+      "id": "command-types-custom-path",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" }
+      ],
+      "args": { "path": "resources/js/x.ts", "types": "resources/types/routes.d.ts" }
+    },
+    {
+      "id": "command-directory-path",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "precreate_dirs": ["resources/js"],
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" }
+      ],
+      "args": { "path": "resources/js", "types": true }
+    },
+    {
+      "id": "command-types-empty",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "routes": [],
+      "args": { "types_only": true }
+    },
+    {
+      "id": "command-path-strips-extensions",
+      "fn": "command",
+      "app_url": "http://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" }
+      ],
+      "args": { "path": "resources/js/z.d.ts", "types": true }
+    }
+  ]
+}

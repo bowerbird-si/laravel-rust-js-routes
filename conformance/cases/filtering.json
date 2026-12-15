@@ -1,0 +1,189 @@
+{
+  "group": "filtering",
+  "cases": [
+    {
+      "id": "filter-only-config",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "config": { "only": ["posts.s*", "home"] },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "posts/{post}", "name": "posts.show" },
+        { "methods": ["POST"], "uri": "posts", "name": "posts.store" },
+        { "methods": ["GET"], "uri": "posts/{post}/comments", "name": "postComments.index" },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index" }
+      ]
+    },
+    {
+      "id": "filter-except-config",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "config": { "except": ["posts.s*", "home", "admin.*"] },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "posts/{post}", "name": "posts.show" },
+        { "methods": ["POST"], "uri": "posts", "name": "posts.store" },
+        { "methods": ["GET"], "uri": "posts/{post}/comments", "name": "postComments.index" },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index" }
+      ]
+    },
+    {
+      "id": "filter-nested-dot-wildcards",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "config": { "except": ["foo.bar.*"] },
+      "routes": [
+        { "methods": ["GET"], "uri": "foo", "name": "foo" },
+        { "methods": ["GET"], "uri": "foo/bar", "name": "foo.bar" },
+        { "methods": ["GET"], "uri": "foo/bar/baz", "name": "foo.bar.baz" }
+      ]
+    },
+    {
+      "id": "filter-group-single",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "group": "authors",
+      "config": {
+        "except": ["posts.*"],
+        "groups": {
+          "authors": ["home", "posts.*"],
+          "admin": ["admin.*"]
+        }
+      },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "posts/{post}", "name": "posts.show" },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index" }
+      ]
+    },
+    {
+      "id": "filter-group-multiple",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "group": ["home", "posts"],
+      "config": {
+        "groups": {
+          "home": ["home"],
+          "posts": ["posts.*"],
+          "admin": ["admin.*"]
+        }
+      },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "posts/{post}", "name": "posts.show" },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index" }
+      ]
+    },
+    {
+      "id": "filter-group-all-negative",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "group": "authors",
+      "config": {
+        "groups": {
+          "authors": ["!home", "!posts.*", "!postComments.*"]
+        }
+      },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "posts/{post}/comments", "name": "postComments.index" },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index" }
+      ]
+    },
+    {
+      "id": "filter-group-mixed-positive-negative",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "group": "authors",
+      "config": {
+        "groups": {
+          "authors": ["posts.*", "!posts.index"]
+        }
+      },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "posts/{post}", "name": "posts.show" },
+        { "methods": ["POST"], "uri": "posts", "name": "posts.store" }
+      ]
+    },
+    {
+      "id": "filter-multiple-groups-negative-strings",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "group": ["home", "posts"],
+      "config": {
+        "groups": {
+          "home": "!posts.*",
+          "posts": "!home"
+        }
+      },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "posts/{post}", "name": "posts.show" },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index" }
+      ]
+    },
+    {
+      "id": "filter-direct-method-include",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "filter": { "patterns": ["posts.s*", "home"], "include": true },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "posts/{post}", "name": "posts.show" },
+        { "methods": ["POST"], "uri": "posts", "name": "posts.store" }
+      ]
+    },
+    {
+      "id": "filter-direct-method-exclude",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "filter": { "patterns": ["posts.s*", "home"], "include": false },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "posts/{post}", "name": "posts.show" },
+        { "methods": ["POST"], "uri": "posts", "name": "posts.store" }
+      ]
+    },
+    {
+      "id": "filter-both-only-and-except-php-reference",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "config": {
+        "only": ["home", "posts.*"],
+        "except": ["posts.store"]
+      },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["POST"], "uri": "posts", "name": "posts.store" },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index" }
+      ]
+    },
+    {
+      "id": "filter-unconfigured-group-php-reference",
+      "fn": "payload",
+      "app_url": "https://example.test",
+      "group": "missing",
+      "config": {
+        "except": ["admin.*"],
+        "groups": {
+          "public": ["home"]
+        }
+      },
+      "routes": [
+        { "methods": ["GET"], "uri": "home", "name": "home" },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+    "format_version": 1,
+    "generator": "conformance/php/generate.php",
+    "php": "8.5.12",
+    "packages": {
+        "laravel/framework": "v13.46.0",
+        "symfony/http-foundation": "v8.2.1",
+        "symfony/routing": "v8.2.1",
+        "tightenco/ziggy": "v2.7.0"
+    },
+    "route_umd_sha256": "b1e9fc7f73f93df969d9d8bd46e3c85d47492f590402ebb6f6728cb3be553fd3",
+    "files": {
+        "blade.json": 8,
+        "command.json": 12,
+        "filtering.json": 12,
+        "payload.json": 13
+    },
+    "total_cases": 45
+}

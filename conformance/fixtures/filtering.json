@@ -1,0 +1,374 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "laravel/framework": "v13.46.0",
+            "symfony/http-foundation": "v8.2.1",
+            "symfony/routing": "v8.2.1",
+            "tightenco/ziggy": "v2.7.0"
+        }
+    },
+    "group": "filtering",
+    "cases": [
+        {
+            "id": "filter-only-config",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "home": {
+                            "uri": "home",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.show": {
+                            "uri": "posts/{post}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "parameters": [
+                                "post"
+                            ]
+                        },
+                        "posts.store": {
+                            "uri": "posts",
+                            "methods": [
+                                "POST"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"home\":{\"uri\":\"home\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.show\":{\"uri\":\"posts\\/{post}\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"post\"]},\"posts.store\":{\"uri\":\"posts\",\"methods\":[\"POST\"]}}}"
+            }
+        },
+        {
+            "id": "filter-except-config",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "posts.index": {
+                            "uri": "posts",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "postComments.index": {
+                            "uri": "posts/{post}/comments",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "parameters": [
+                                "post"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]},\"postComments.index\":{\"uri\":\"posts\\/{post}\\/comments\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"post\"]}}}"
+            }
+        },
+        {
+            "id": "filter-nested-dot-wildcards",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "foo": {
+                            "uri": "foo",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "foo.bar": {
+                            "uri": "foo/bar",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"foo\":{\"uri\":\"foo\",\"methods\":[\"GET\",\"HEAD\"]},\"foo.bar\":{\"uri\":\"foo\\/bar\",\"methods\":[\"GET\",\"HEAD\"]}}}"
+            }
+        },
+        {
+            "id": "filter-group-single",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "home": {
+                            "uri": "home",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.index": {
+                            "uri": "posts",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.show": {
+                            "uri": "posts/{post}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "parameters": [
+                                "post"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"home\":{\"uri\":\"home\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.show\":{\"uri\":\"posts\\/{post}\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"post\"]}}}"
+            }
+        },
+        {
+            "id": "filter-group-multiple",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "home": {
+                            "uri": "home",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.index": {
+                            "uri": "posts",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.show": {
+                            "uri": "posts/{post}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "parameters": [
+                                "post"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"home\":{\"uri\":\"home\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.show\":{\"uri\":\"posts\\/{post}\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"post\"]}}}"
+            }
+        },
+        {
+            "id": "filter-group-all-negative",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "admin.users.index": {
+                            "uri": "admin/users",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"admin.users.index\":{\"uri\":\"admin\\/users\",\"methods\":[\"GET\",\"HEAD\"]}}}"
+            }
+        },
+        {
+            "id": "filter-group-mixed-positive-negative",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "posts.show": {
+                            "uri": "posts/{post}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "parameters": [
+                                "post"
+                            ]
+                        },
+                        "posts.store": {
+                            "uri": "posts",
+                            "methods": [
+                                "POST"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.show\":{\"uri\":\"posts\\/{post}\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"post\"]},\"posts.store\":{\"uri\":\"posts\",\"methods\":[\"POST\"]}}}"
+            }
+        },
+        {
+            "id": "filter-multiple-groups-negative-strings",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "admin.users.index": {
+                            "uri": "admin/users",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"admin.users.index\":{\"uri\":\"admin\\/users\",\"methods\":[\"GET\",\"HEAD\"]}}}"
+            }
+        },
+        {
+            "id": "filter-direct-method-include",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "home": {
+                            "uri": "home",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.show": {
+                            "uri": "posts/{post}",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ],
+                            "parameters": [
+                                "post"
+                            ]
+                        },
+                        "posts.store": {
+                            "uri": "posts",
+                            "methods": [
+                                "POST"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"home\":{\"uri\":\"home\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.show\":{\"uri\":\"posts\\/{post}\",\"methods\":[\"GET\",\"HEAD\"],\"parameters\":[\"post\"]},\"posts.store\":{\"uri\":\"posts\",\"methods\":[\"POST\"]}}}"
+            }
+        },
+        {
+            "id": "filter-direct-method-exclude",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "posts.index": {
+                            "uri": "posts",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]}}}"
+            }
+        },
+        {
+            "id": "filter-both-only-and-except-php-reference",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "home": {
+                            "uri": "home",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.index": {
+                            "uri": "posts",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "posts.store": {
+                            "uri": "posts",
+                            "methods": [
+                                "POST"
+                            ]
+                        },
+                        "admin.users.index": {
+                            "uri": "admin/users",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"home\":{\"uri\":\"home\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.index\":{\"uri\":\"posts\",\"methods\":[\"GET\",\"HEAD\"]},\"posts.store\":{\"uri\":\"posts\",\"methods\":[\"POST\"]},\"admin.users.index\":{\"uri\":\"admin\\/users\",\"methods\":[\"GET\",\"HEAD\"]}}}"
+            }
+        },
+        {
+            "id": "filter-unconfigured-group-php-reference",
+            "out": {
+                "payload": {
+                    "url": "https://example.test",
+                    "port": null,
+                    "defaults": {},
+                    "routes": {
+                        "home": {
+                            "uri": "home",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        },
+                        "admin.users.index": {
+                            "uri": "admin/users",
+                            "methods": [
+                                "GET",
+                                "HEAD"
+                            ]
+                        }
+                    }
+                },
+                "json": "{\"url\":\"https:\\/\\/example.test\",\"port\":null,\"defaults\":{},\"routes\":{\"home\":{\"uri\":\"home\",\"methods\":[\"GET\",\"HEAD\"]},\"admin.users.index\":{\"uri\":\"admin\\/users\",\"methods\":[\"GET\",\"HEAD\"]}}}"
+            }
+        }
+    ]
+}

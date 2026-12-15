@@ -5,16 +5,19 @@ schema = 1
 [upstream]
 package = "tightenco/ziggy"
 version = "2.7.0"
-commit = "332b33cdffae2a110312a19932f7344374653855"     # the full commit SHA of that release
+commit = "332b33cdffae2a110312a19932f7344374653855"
 license = "MIT"
 url = "https://github.com/tighten/ziggy"
 
 [environment]
 # The normative PHP environment, pinned by digest. Fixtures generated elsewhere are not committed.
-image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65fbb475cc0d2f75240e49a20584712bbe155b033814"
-php = "8.4"
+image = "dunglas/frankenphp:1.13.1-php8.5-bookworm@sha256:0e36938ef0ec00d872c1cbadecf3fdcea15e445b9d86e0f2fc8ab07ed17686de"
+php = "8.5"
 
 [environment.packages]
+"laravel/framework" = "v13.46.0"
+"symfony/http-foundation" = "v8.2.1"
+"symfony/routing" = "v8.2.1"
 "tightenco/ziggy" = "v2.7.0"
 
 [regenerate]
@@ -23,19 +26,245 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 45
 source = "self"
 
 [parity]
 level = "partial"
 verified = 2026-12-15
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
+# ---------------------------------------------------------------------------
+# Payload and route serialization (Ziggy)
+# ---------------------------------------------------------------------------
+
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of tightenco/ziggy"
+id = "payload.url_and_port"
+upstream = "Ziggy::__construct($group, $url) trims trailing slash from url and extracts port"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payload.defaults"
+upstream = "Ziggy::toArray()['defaults'] / jsonSerialize()['defaults'] exports URL default parameters as a JSON object"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payload.named_routes_only"
+upstream = "Ziggy::nameKeyedRoutes() exports only named routes and excludes unnamed and generated::* routes"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payload.route_fields"
+upstream = "Route entries include uri and methods and omit empty or null optional fields"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payload.parameters"
+upstream = "Route parameters list domain parameters first, then path parameters in URI order"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payload.bindings"
+upstream = "Scoped {param:field} URI bindings populate bindings and strip :field from exported uri"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payload.wheres"
+upstream = "Route parameter regex constraints are exported in wheres"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payload.domain"
+upstream = "Custom route domain patterns are exported in domain"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payload.fallbacks_last"
+upstream = "Fallback routes are ordered after all normal routes"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payload.middleware"
+upstream = "config('ziggy.middleware') omits middleware by default, includes all when true, or intersects when a list"
+status = "planned"
+core = false
+
+[[ability]]
+id = "payload.to_json"
+upstream = "Ziggy::toJson() / JsonSerializable serializes url, port, defaults and routes"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payload.cache_clear"
+upstream = "Ziggy::clearRoutes() caches compiled routes and clears the cache on demand"
+status = "planned"
+core = false
+
+[[ability]]
+id = "payload.implicit_eloquent_bindings"
+upstream = "Ziggy::resolveBindings() inspects PHP Eloquent model classes via reflection"
+status = "planned"
+core = false
+
+[[ability]]
+id = "payload.folio_routes"
+upstream = "Ziggy::folioRoutes() exports named Laravel Folio page routes"
+status = "planned"
+core = false
+
+# ---------------------------------------------------------------------------
+# Filtering (only, except, groups, filter())
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "filter.only"
+upstream = "config('ziggy.only') / Ziggy::filter($patterns, true) includes routes matching wildcard patterns"
+status = "planned"
+core = true
+
+[[ability]]
+id = "filter.except"
+upstream = "config('ziggy.except') / Ziggy::filter($patterns, false) excludes routes matching wildcard patterns"
+status = "planned"
+core = true
+
+[[ability]]
+id = "filter.negative_patterns"
+upstream = "Ziggy::filter() supports all-negative (!pattern) and mixed positive/negative patterns"
+status = "planned"
+core = true
+
+[[ability]]
+id = "filter.groups_single"
+upstream = "new Ziggy('group') / config('ziggy.groups.<name>') filters by a configured group"
+status = "planned"
+core = true
+
+[[ability]]
+id = "filter.groups_multiple"
+upstream = "new Ziggy(['g1', 'g2']) merges patterns across multiple configured groups"
+status = "planned"
+core = true
+
+[[ability]]
+id = "filter.only_and_except_conflict"
+upstream = "Behaviour when both only and except filters are set"
+status = "planned"
+core = true
+
+[[ability]]
+id = "filter.unconfigured_group"
+upstream = "Behaviour when an unconfigured group or empty only list is requested"
+status = "planned"
+core = true
+
+# ---------------------------------------------------------------------------
+# Blade @routes directive and HTML script output
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "blade.script_full"
+upstream = "BladeRouteGenerator::generate() outputs full <script> tag with Ziggy config and route() helper"
+status = "planned"
+core = true
+
+[[ability]]
+id = "blade.script_nonce"
+upstream = "BladeRouteGenerator::generate(nonce: '...') adds a CSP nonce attribute to <script>"
+status = "planned"
+core = true
+
+[[ability]]
+id = "blade.script_json_mode"
+upstream = "BladeRouteGenerator::generate(json: true) outputs <script id=\"ziggy-routes-json\" type=\"application/json\">"
+status = "planned"
+core = true
+
+[[ability]]
+id = "blade.script_merge_repeated"
+upstream = "Repeated BladeRouteGenerator::generate() calls emit Object.assign(Ziggy.routes, ...) merge script"
+status = "planned"
+core = true
+
+[[ability]]
+id = "blade.script_skip_route_function"
+upstream = "config('ziggy.skip-route-function') omits the inline route() helper from the <script> tag"
+status = "planned"
+core = true
+
+[[ability]]
+id = "blade.script_escaping"
+upstream = "Safe escaping of JSON payloads and CSP nonces embedded in HTML <script> tags"
+status = "planned"
+core = true
+
+[[ability]]
+id = "blade.directive_routes"
+upstream = "@routes Blade directive accepting group, nonce, and json arguments"
+status = "planned"
+core = true
+
+[[ability]]
+id = "blade.custom_output_formatters"
+upstream = "config('ziggy.output.*') custom output formatters for script, merge script, json, file and types"
+status = "planned"
+core = false
+
+# ---------------------------------------------------------------------------
+# CLI generation command (ziggy:generate, Output\File, Output\Types)
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "command.generate_file"
+upstream = "ziggy:generate [path] writes ES module Ziggy routes file with window.Ziggy merge"
+status = "planned"
+core = true
+
+[[ability]]
+id = "command.generate_types"
+upstream = "ziggy:generate --types / --types-only writes TypeScript RouteList declaration file"
+status = "planned"
+core = true
+
+[[ability]]
+id = "command.generate_url"
+upstream = "ziggy:generate --url overrides the base URL (absolute or relative path)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "command.generate_group_and_filters"
+upstream = "ziggy:generate --group / --only / --except filters generated output"
+status = "planned"
+core = true
+
+[[ability]]
+id = "command.generate_realpath"
+upstream = "ziggy:generate --realpath treats output paths as absolute rather than relative to base path"
+status = "planned"
+core = false
+
+# ---------------------------------------------------------------------------
+# Shipped JavaScript helper and Service Provider
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "js.route_helper"
+upstream = "Shipped ziggy-js route() JavaScript helper and TypeScript definitions"
+status = "planned"
+core = true
+
+[[ability]]
+id = "provider.service_provider"
+upstream = "ZiggyServiceProvider registers @routes directive and ziggy:generate command"
 status = "planned"
 core = true

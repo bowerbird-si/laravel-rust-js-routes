@@ -1,0 +1,116 @@
+{
+  "group": "blade",
+  "cases": [
+    {
+      "id": "blade-full-script-with-helper",
+      "fn": "blade",
+      "app_url": "https://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" }
+      ],
+      "calls": [
+        { "group": null, "nonce": null, "json": false }
+      ]
+    },
+    {
+      "id": "blade-full-script-skip-route-function",
+      "fn": "blade",
+      "app_url": "https://example.test",
+      "config": { "skip-route-function": true },
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" }
+      ],
+      "calls": [
+        { "group": null, "nonce": null, "json": false }
+      ]
+    },
+    {
+      "id": "blade-script-with-nonce",
+      "fn": "blade",
+      "app_url": "https://example.test",
+      "config": { "skip-route-function": true },
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" }
+      ],
+      "calls": [
+        { "group": null, "nonce": "nonce-abc123", "json": false }
+      ]
+    },
+    {
+      "id": "blade-json-mode",
+      "fn": "blade",
+      "app_url": "https://example.test",
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" }
+      ],
+      "calls": [
+        { "group": null, "nonce": null, "json": true }
+      ]
+    },
+    {
+      "id": "blade-repeated-calls-merge-script",
+      "fn": "blade",
+      "app_url": "https://example.test",
+      "config": {
+        "skip-route-function": true,
+        "groups": {
+          "guest": ["posts.*"],
+          "admin": ["admin.*"]
+        }
+      },
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "admin/users", "name": "admin.users.index" }
+      ],
+      "calls": [
+        { "group": "guest", "nonce": "nonce-1", "json": false },
+        { "group": "admin", "nonce": "nonce-1", "json": false }
+      ]
+    },
+    {
+      "id": "blade-json-does-not-mark-generated",
+      "fn": "blade",
+      "app_url": "https://example.test",
+      "config": { "skip-route-function": true },
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" }
+      ],
+      "calls": [
+        { "group": null, "nonce": null, "json": true },
+        { "group": null, "nonce": null, "json": false }
+      ]
+    },
+    {
+      "id": "blade-group-list-with-nonce",
+      "fn": "blade",
+      "app_url": "https://example.test",
+      "config": {
+        "skip-route-function": true,
+        "groups": {
+          "guest": ["posts.*"],
+          "admin": ["users.*"]
+        }
+      },
+      "routes": [
+        { "methods": ["GET"], "uri": "posts", "name": "posts.index" },
+        { "methods": ["GET"], "uri": "users/{user}", "name": "users.show" },
+        { "methods": ["GET"], "uri": "secret", "name": "secret.index" }
+      ],
+      "calls": [
+        { "group": ["guest", "admin"], "nonce": "csp-xyz", "json": false }
+      ]
+    },
+    {
+      "id": "blade-compile-directives",
+      "fn": "blade_compile",
+      "templates": [
+        "@routes",
+        "@routes('admin')",
+        "@routes(['admin', 'guest'])",
+        "@routes(null, 'nonce')",
+        "@routes(nonce: 'nonce')",
+        "@routes(json: true)"
+      ]
+    }
+  ]
+}
