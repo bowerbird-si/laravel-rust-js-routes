@@ -30,7 +30,7 @@ count = 45
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-15
 
 # ---------------------------------------------------------------------------
@@ -40,86 +40,150 @@ verified = 2026-12-15
 [[ability]]
 id = "payload.url_and_port"
 upstream = "Ziggy::__construct($group, $url) trims trailing slash from url and extracts port"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/src/payload.rs::explicit_port_extraction_matches_php_parse_url",
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "conformance/fixtures/payload.json#payload-custom-url-and-port",
+]
 
 [[ability]]
 id = "payload.defaults"
 upstream = "Ziggy::toArray()['defaults'] / jsonSerialize()['defaults'] exports URL default parameters as a JSON object"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "conformance/fixtures/payload.json#payload-defaults-non-empty",
+]
 
 [[ability]]
 id = "payload.named_routes_only"
 upstream = "Ziggy::nameKeyedRoutes() exports only named routes and excludes unnamed and generated::* routes"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::imports_route_table_with_names_domains_bindings_wildcards_and_fallbacks",
+  "conformance/fixtures/payload.json#payload-basic-url-and-routes",
+]
 
 [[ability]]
 id = "payload.route_fields"
 upstream = "Route entries include uri and methods and omit empty or null optional fields"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "conformance/fixtures/payload.json#payload-basic-url-and-routes",
+  "conformance/fixtures/payload.json#payload-any-methods",
+]
 
 [[ability]]
 id = "payload.parameters"
 upstream = "Route parameters list domain parameters first, then path parameters in URI order"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::imports_route_table_with_names_domains_bindings_wildcards_and_fallbacks",
+  "conformance/fixtures/payload.json#payload-domain-and-parameters-order",
+]
 
 [[ability]]
 id = "payload.bindings"
 upstream = "Scoped {param:field} URI bindings populate bindings and strip :field from exported uri"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::imports_route_table_with_names_domains_bindings_wildcards_and_fallbacks",
+  "conformance/fixtures/payload.json#payload-bindings-multiple-scoped",
+]
 
 [[ability]]
 id = "payload.wheres"
 upstream = "Route parameter regex constraints are exported in wheres"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::imports_route_table_with_names_domains_bindings_wildcards_and_fallbacks",
+  "conformance/fixtures/payload.json#payload-wheres-constraints",
+]
 
 [[ability]]
 id = "payload.domain"
 upstream = "Custom route domain patterns are exported in domain"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::imports_route_table_with_names_domains_bindings_wildcards_and_fallbacks",
+  "conformance/fixtures/payload.json#payload-domain-and-parameters-order",
+]
 
 [[ability]]
 id = "payload.fallbacks_last"
 upstream = "Fallback routes are ordered after all normal routes"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::imports_route_table_with_names_domains_bindings_wildcards_and_fallbacks",
+  "conformance/fixtures/payload.json#payload-fallbacks-ordered-last",
+]
 
 [[ability]]
 id = "payload.middleware"
 upstream = "config('ziggy.middleware') omits middleware by default, includes all when true, or intersects when a list"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "conformance/fixtures/payload.json#payload-middleware-all",
+  "conformance/fixtures/payload.json#payload-middleware-filtered",
+]
 
 [[ability]]
 id = "payload.to_json"
 upstream = "Ziggy::toJson() / JsonSerializable serializes url, port, defaults and routes"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::routes_json_endpoint_serves_filtered_payload",
+  "conformance/fixtures/payload.json#payload-numeric-route-names",
+  "conformance/fixtures/payload.json#payload-empty-routes",
+]
 
 [[ability]]
 id = "payload.cache_clear"
 upstream = "Ziggy::clearRoutes() caches compiled routes and clears the cache on demand"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "conformance/fixtures/payload.json#payload-cache-clear",
+]
 
 [[ability]]
 id = "payload.implicit_eloquent_bindings"
 upstream = "Ziggy::resolveBindings() inspects PHP Eloquent model classes via reflection"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Rust does not perform runtime reflection over PHP Eloquent models; scoped {param:field} URI bindings are extracted automatically and additional parameter binding keys are configured explicitly with RouteImportOptions::with_binding or RouteDefinition::with_binding."
+tests = [
+  "crates/laravel-rust-js-routes/tests/laravel.rs::imports_route_table_with_names_domains_bindings_wildcards_and_fallbacks",
+]
 
 [[ability]]
 id = "payload.folio_routes"
 upstream = "Ziggy::folioRoutes() exports named Laravel Folio page routes"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Laravel Folio is a PHP-only page routing package and is not part of Laravel for Rust."
 
 # ---------------------------------------------------------------------------
 # Filtering (only, except, groups, filter())
@@ -128,44 +192,82 @@ core = false
 [[ability]]
 id = "filter.only"
 upstream = "config('ziggy.only') / Ziggy::filter($patterns, true) includes routes matching wildcard patterns"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/src/filter.rs::wildcard_matching_handles_edges",
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
+  "conformance/fixtures/filtering.json#filter-only-config",
+  "conformance/fixtures/filtering.json#filter-direct-method-include",
+]
 
 [[ability]]
 id = "filter.except"
 upstream = "config('ziggy.except') / Ziggy::filter($patterns, false) excludes routes matching wildcard patterns"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
+  "conformance/fixtures/filtering.json#filter-except-config",
+  "conformance/fixtures/filtering.json#filter-nested-dot-wildcards",
+  "conformance/fixtures/filtering.json#filter-direct-method-exclude",
+]
 
 [[ability]]
 id = "filter.negative_patterns"
 upstream = "Ziggy::filter() supports all-negative (!pattern) and mixed positive/negative patterns"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
+  "conformance/fixtures/filtering.json#filter-group-all-negative",
+  "conformance/fixtures/filtering.json#filter-group-mixed-positive-negative",
+  "conformance/fixtures/filtering.json#filter-multiple-groups-negative-strings",
+]
 
 [[ability]]
 id = "filter.groups_single"
 upstream = "new Ziggy('group') / config('ziggy.groups.<name>') filters by a configured group"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
+  "conformance/fixtures/filtering.json#filter-group-single",
+]
 
 [[ability]]
 id = "filter.groups_multiple"
 upstream = "new Ziggy(['g1', 'g2']) merges patterns across multiple configured groups"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
+  "conformance/fixtures/filtering.json#filter-group-multiple",
+]
 
 [[ability]]
 id = "filter.only_and_except_conflict"
 upstream = "Behaviour when both only and except filters are set"
-status = "planned"
+status = "diverged"
 core = true
+reason = "When both only and except are set in configuration or CLI options, both filters apply together so routes matching except are never exported."
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/security.rs::route_filtering_fails_closed_and_never_leaks_excluded_routes",
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
+  "conformance/fixtures/filtering.json#filter-both-only-and-except-php-reference",
+]
 
 [[ability]]
 id = "filter.unconfigured_group"
 upstream = "Behaviour when an unconfigured group or empty only list is requested"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Requesting an unconfigured group name or passing an empty only list exports an empty route set instead of exporting every route."
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/security.rs::route_filtering_fails_closed_and_never_leaks_excluded_routes",
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
+  "conformance/fixtures/filtering.json#filter-unconfigured-group-php-reference",
+]
 
 # ---------------------------------------------------------------------------
 # Blade @routes directive and HTML script output
@@ -174,50 +276,91 @@ core = true
 [[ability]]
 id = "blade.script_full"
 upstream = "BladeRouteGenerator::generate() outputs full <script> tag with Ziggy config and route() helper"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::blade_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/blade.rs::routes_directive_renders_full_script_nonce_json_groups_and_merges",
+  "conformance/fixtures/blade.json#blade-full-script-with-helper",
+]
 
 [[ability]]
 id = "blade.script_nonce"
 upstream = "BladeRouteGenerator::generate(nonce: '...') adds a CSP nonce attribute to <script>"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::blade_fixtures_match_php",
+  "crates/laravel-rust-js-routes-core/tests/security.rs::csp_nonce_rejects_attribute_breakout_and_control_characters",
+  "crates/laravel-rust-js-routes/tests/blade.rs::routes_directive_renders_full_script_nonce_json_groups_and_merges",
+  "conformance/fixtures/blade.json#blade-script-with-nonce",
+  "conformance/fixtures/blade.json#blade-group-list-with-nonce",
+]
 
 [[ability]]
 id = "blade.script_json_mode"
 upstream = "BladeRouteGenerator::generate(json: true) outputs <script id=\"ziggy-routes-json\" type=\"application/json\">"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::blade_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/blade.rs::routes_directive_renders_full_script_nonce_json_groups_and_merges",
+  "conformance/fixtures/blade.json#blade-json-mode",
+  "conformance/fixtures/blade.json#blade-json-does-not-mark-generated",
+]
 
 [[ability]]
 id = "blade.script_merge_repeated"
 upstream = "Repeated BladeRouteGenerator::generate() calls emit Object.assign(Ziggy.routes, ...) merge script"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::blade_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/blade.rs::routes_directive_isolates_separate_renders_and_shares_render_state",
+  "conformance/fixtures/blade.json#blade-repeated-calls-merge-script",
+]
 
 [[ability]]
 id = "blade.script_skip_route_function"
 upstream = "config('ziggy.skip-route-function') omits the inline route() helper from the <script> tag"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::blade_fixtures_match_php",
+  "conformance/fixtures/blade.json#blade-full-script-skip-route-function",
+]
 
 [[ability]]
 id = "blade.script_escaping"
 upstream = "Safe escaping of JSON payloads and CSP nonces embedded in HTML <script> tags"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Embedded JSON payloads escape <, >, &, U+2028, and U+2029 so script tags and comments cannot break out, and CSP nonces are restricted to [A-Za-z0-9+/=._-] (at most 512 bytes) and rejected with Error::InvalidNonce otherwise."
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/security.rs::script_outputs_escape_script_close_html_comments_and_unicode_line_terminators",
+  "crates/laravel-rust-js-routes-core/tests/security.rs::csp_nonce_rejects_attribute_breakout_and_control_characters",
+]
 
 [[ability]]
 id = "blade.directive_routes"
 upstream = "@routes Blade directive accepting group, nonce, and json arguments"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes/tests/blade.rs::routes_directive_renders_full_script_nonce_json_groups_and_merges",
+  "crates/laravel-rust-js-routes/tests/blade.rs::routes_directive_rejects_invalid_nonces_unknown_args_and_plain_text",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::service_provider_wires_routes_directive_into_oxblade_laravel",
+  "conformance/fixtures/blade.json#blade-compile-directives",
+]
 
 [[ability]]
 id = "blade.custom_output_formatters"
 upstream = "config('ziggy.output.*') custom output formatters for script, merge script, json, file and types"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::custom_output_formatters_work_for_all_five_outputs",
+]
 
 # ---------------------------------------------------------------------------
 # CLI generation command (ziggy:generate, Output\File, Output\Types)
@@ -226,32 +369,65 @@ core = false
 [[ability]]
 id = "command.generate_file"
 upstream = "ziggy:generate [path] writes ES module Ziggy routes file with window.Ziggy merge"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::command_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::service_provider_registers_service_and_ziggy_generate_command",
+  "conformance/fixtures/command.json#command-default-file",
+  "conformance/fixtures/command.json#command-directory-path",
+  "conformance/fixtures/command.json#command-path-strips-extensions",
+]
 
 [[ability]]
 id = "command.generate_types"
 upstream = "ziggy:generate --types / --types-only writes TypeScript RouteList declaration file"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::command_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::service_provider_registers_service_and_ziggy_generate_command",
+  "conformance/fixtures/command.json#command-types-file",
+  "conformance/fixtures/command.json#command-types-only",
+  "conformance/fixtures/command.json#command-types-custom-path",
+  "conformance/fixtures/command.json#command-types-empty",
+]
 
 [[ability]]
 id = "command.generate_url"
 upstream = "ziggy:generate --url overrides the base URL (absolute or relative path)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/src/payload.rs::resolve_relative_and_absolute_urls",
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::command_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::service_provider_registers_service_and_ziggy_generate_command",
+  "conformance/fixtures/command.json#command-custom-url-and-defaults",
+  "conformance/fixtures/command.json#command-custom-relative-url",
+]
 
 [[ability]]
 id = "command.generate_group_and_filters"
 upstream = "ziggy:generate --group / --only / --except filters generated output"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::command_fixtures_match_php",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::service_provider_registers_service_and_ziggy_generate_command",
+  "conformance/fixtures/command.json#command-except-option",
+  "conformance/fixtures/command.json#command-only-option",
+  "conformance/fixtures/command.json#command-group-option",
+]
 
 [[ability]]
 id = "command.generate_realpath"
 upstream = "ziggy:generate --realpath treats output paths as absolute rather than relative to base path"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::realpath_writes_outside_base_directory",
+  "crates/laravel-rust-js-routes-core/tests/security.rs::relative_output_path_rejects_parent_traversal",
+]
 
 # ---------------------------------------------------------------------------
 # Shipped JavaScript helper and Service Provider
@@ -260,11 +436,20 @@ core = false
 [[ability]]
 id = "js.route_helper"
 upstream = "Shipped ziggy-js route() JavaScript helper and TypeScript definitions"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes-core/tests/security.rs::shipped_ziggy_js_assets_match_provenance_and_are_script_safe",
+  "crates/laravel-rust-js-routes-core/tests/conformance.rs::blade_fixtures_match_php",
+  "conformance/fixtures/blade.json#blade-full-script-with-helper",
+]
 
 [[ability]]
 id = "provider.service_provider"
 upstream = "ZiggyServiceProvider registers @routes directive and ziggy:generate command"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-js-routes/tests/laravel.rs::service_provider_registers_service_and_ziggy_generate_command",
+  "crates/laravel-rust-js-routes/tests/laravel.rs::service_provider_wires_routes_directive_into_oxblade_laravel",
+]

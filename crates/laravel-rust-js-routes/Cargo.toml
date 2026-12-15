@@ -3,7 +3,7 @@ name = "laravel-rust-js-routes"
 description = "Rust port of tightenco/ziggy: export named Laravel routes to JavaScript with filtering, @routes Blade output, file and TypeScript generation, and the route() helper. Community package, not affiliated with Laravel."
 documentation = "https://docs.rs/laravel-rust-js-routes"
 readme = "README.md"
-keywords = ["laravel", "js-routes", "ziggy", "tightenco"]
+keywords = ["laravel", "js-routes", "ziggy", "tightenco", "routes"]
 categories = ["web-programming"]
 include = ["src/**", "examples/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
 version.workspace = true
@@ -14,7 +14,22 @@ repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
 
+[features]
+default = ["blade"]
+## Registers the `@routes` Blade directive for `oxblade` and `oxblade-laravel`.
+blade = ["dep:oxblade", "dep:oxblade-laravel"]
+
 [dependencies]
+indexmap.workspace = true
+laravel-rust.workspace = true
+laravel-rust-js-routes-core = { version = "0.1.0", path = "../laravel-rust-js-routes-core" }
+oxblade = { workspace = true, optional = true }
+oxblade-laravel = { workspace = true, optional = true }
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true
