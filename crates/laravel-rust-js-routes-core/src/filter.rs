@@ -8,7 +8,7 @@ use crate::route::ExportedRoute;
 /// Match a route name against a wildcard pattern where `*` matches zero or more characters.
 ///
 /// PHP equivalent: `Illuminate\Support\Str::is($pattern, $value)` (case-sensitive).
-/// Runs in linear-ish time without regex compilation or backtracking.
+/// Uses a two-pointer scan without regex compilation or exponential backtracking.
 #[must_use]
 pub fn wildcard_match(pattern: &str, value: &str) -> bool {
     if pattern == value {
@@ -51,8 +51,13 @@ pub fn wildcard_match(pattern: &str, value: &str) -> bool {
 
 /// Filter a map of routes by wildcard patterns.
 ///
-/// PHP equivalent: `Ziggy::filter($filters, $include)`, hardened so an empty `include` list
-/// fails closed and returns no routes instead of exposing every route.
+/// PHP equivalent: `Ziggy::filter($filters, $include)`.
+///
+/// - An empty `patterns` slice with `include = true` returns an empty map (fails closed).
+/// - In exclusion mode (`include = false`), any leading `!` on a pattern is stripped consistently
+///   so adding another exclusion pattern can never restore a previously excluded route.
+/// - In inclusion mode (`include = true`), all-`!` patterns exclude matching routes, while mixed
+///   positive and `!` patterns require matching a positive pattern and no `!` pattern.
 #[must_use]
 pub fn filter_routes(
     routes: &IndexMap<String, ExportedRoute>,
@@ -63,8 +68,20 @@ pub fn filter_routes(
         return if include { IndexMap::new() } else { routes.clone() };
     }
 
-    let all_negative = patterns.iter().all(|p| p.starts_with('!'));
+    if !include {
+        return routes
+            .iter()
+            .filter(|(name, _)| {
+                !patterns.iter().any(|pat| {
+                    let effective = pat.strip_prefix('!').unwrap_or(pat);
+                    wildcard_match(effective, name)
+                })
+            })
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+    }
 
+    let all_negative = patterns.iter().all(|p| p.starts_with('!'));
     if all_negative {
         return routes
             .iter()
@@ -73,14 +90,6 @@ pub fn filter_routes(
                     .iter()
                     .any(|p| p.strip_prefix('!').is_some_and(|pat| wildcard_match(pat, name)))
             })
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect();
-    }
-
-    if !include {
-        return routes
-            .iter()
-            .filter(|(name, _)| !patterns.iter().any(|pat| wildcard_match(pat, name)))
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
     }
@@ -104,54 +113,58 @@ pub fn filter_routes(
         .collect()
 }
 
-/// Apply [`JsRoutesConfig`] (`groups`, `only`, `except`) to compiled routes.
+/// Apply [`JsRoutesConfig`] (`only`, `except`, `groups`) to compiled routes.
 ///
 /// Security invariants:
-/// - Selecting an unconfigured group returns an empty map (fails closed).
-/// - An empty `only` list returns an empty map (fails closed).
-/// - When both `only` and `except` are configured, both filters are enforced so excluded routes
-///   are never leaked.
+/// - Global `only` and `except` filters always apply, including when a group is selected, so
+///   routes excluded by configuration can never be exposed.
+/// - An empty `only` list returns an empty map.
+/// - Any requested group list that is empty, contains an empty group name, or names an
+///   unconfigured group returns an empty map.
 #[must_use]
 pub fn apply_config_filters(
     routes: &IndexMap<String, ExportedRoute>,
     config: &JsRoutesConfig,
     group: Option<&GroupSelection>,
 ) -> IndexMap<String, ExportedRoute> {
-    if let Some(selection) = group {
-        let mut merged_patterns = Vec::new();
-        let mut any_group_found = false;
-
-        match selection {
-            GroupSelection::Single(name) => {
-                if let Some(patterns) = config.groups.get(name) {
-                    any_group_found = true;
-                    merged_patterns.extend(patterns.iter().cloned());
-                }
-            }
-            GroupSelection::Many(names) => {
-                for name in names {
-                    if let Some(patterns) = config.groups.get(name) {
-                        any_group_found = true;
-                        merged_patterns.extend(patterns.iter().cloned());
-                    }
-                }
-            }
-        }
-
-        if !any_group_found || merged_patterns.is_empty() {
-            return IndexMap::new();
-        }
-        return filter_routes(routes, &merged_patterns, true);
-    }
-
     let mut current = routes.clone();
+
     if let Some(only) = config.only.as_deref() {
         current = filter_routes(&current, only, true);
     }
     if let Some(except) = config.except.as_deref() {
         current = filter_routes(&current, except, false);
     }
-    current
+
+    let Some(selection) = group else {
+        return current;
+    };
+
+    let requested: Vec<&str> = match selection {
+        GroupSelection::Single(name) => vec![name.as_str()],
+        GroupSelection::Many(names) => names.iter().map(String::as_str).collect(),
+    };
+
+    if requested.is_empty() {
+        return IndexMap::new();
+    }
+
+    let mut merged_patterns = Vec::new();
+    for name in requested {
+        if name.is_empty() {
+            return IndexMap::new();
+        }
+        let Some(patterns) = config.groups.get(name) else {
+            return IndexMap::new();
+        };
+        merged_patterns.extend(patterns.iter().cloned());
+    }
+
+    if merged_patterns.is_empty() {
+        return IndexMap::new();
+    }
+
+    filter_routes(&current, &merged_patterns, true)
 }
 
 #[cfg(test)]

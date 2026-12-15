@@ -2,9 +2,9 @@
 
 use laravel_rust_js_routes_core::{
     BladeOptions, BladeRouteGenerator, Error, GenerateOptions, INDEX_D_TS, INDEX_JS, JsRoutes,
-    JsRoutesConfig, PROVENANCE_JSON, ROUTE_UMD_JS, RouteCollection, RouteDefinition, ZIGGY_JS_COMMIT,
-    ZIGGY_JS_VERSION, escape_script_json, generate_files, render_file, render_json_tag, render_merge_script,
-    render_script, validate_nonce,
+    JsRoutesConfig, MiddlewareFilter, OutputFormatters, PROVENANCE_JSON, ROUTE_UMD_JS, RouteCache,
+    RouteCollection, RouteDefinition, ZIGGY_JS_COMMIT, ZIGGY_JS_VERSION, escape_script_json, generate_files,
+    render_file, render_json_tag, render_merge_script, render_script, validate_nonce,
 };
 use serde_json::Value;
 
@@ -154,11 +154,50 @@ fn route_filtering_fails_closed_and_never_leaks_excluded_routes() {
         .to_payload();
     assert!(empty_list.routes.is_empty());
 
-    let empty_single = JsRoutes::new(&routes, cfg, "https://example.test")
+    let empty_single = JsRoutes::new(&routes, cfg.clone(), "https://example.test")
         .unwrap()
         .with_group("")
         .to_payload();
     assert!(empty_single.routes.is_empty());
+
+    // Mixed known + unknown group fails closed (never silently drops unknown group).
+    let mixed_unknown = JsRoutes::new(&routes, cfg.clone(), "https://example.test")
+        .unwrap()
+        .with_group(["public", "typo"])
+        .to_payload();
+    assert!(mixed_unknown.routes.is_empty());
+
+    // Global `except` cannot be bypassed by a configured group, and an explicit "" group key is rejected.
+    let cfg_override_attempt = JsRoutesConfig::new()
+        .with_except(["admin.*", "internal.*"])
+        .with_group("all", ["*"])
+        .with_group("", ["*"]);
+    let grouped = JsRoutes::new(&routes, cfg_override_attempt.clone(), "https://example.test")
+        .unwrap()
+        .with_group("all")
+        .to_payload();
+    assert_eq!(
+        grouped.routes.keys().cloned().collect::<Vec<_>>(),
+        vec!["home", "posts.index"]
+    );
+    let empty_key_group = JsRoutes::new(&routes, cfg_override_attempt, "https://example.test")
+        .unwrap()
+        .with_group("")
+        .to_payload();
+    assert!(empty_key_group.routes.is_empty());
+
+    // Mixed `!` patterns in `except` never drop an exclusion when another exclusion is added.
+    let neg_only = JsRoutesConfig::new().with_except(["!admin.*"]);
+    let neg_and_plain = JsRoutesConfig::new().with_except(["!admin.*", "internal.*"]);
+    let p1 = JsRoutes::new(&routes, neg_only, "https://example.test")
+        .unwrap()
+        .to_payload();
+    let p2 = JsRoutes::new(&routes, neg_and_plain, "https://example.test")
+        .unwrap()
+        .to_payload();
+    assert!(!p1.routes.contains_key("admin.users"));
+    assert!(!p2.routes.contains_key("admin.users"));
+    assert!(!p2.routes.contains_key("internal.metrics"));
 
     // 4. Direct filter([], true) -> empty routes.
     let mut direct = JsRoutes::new(&routes, JsRoutesConfig::new(), "https://example.test").unwrap();
@@ -222,4 +261,163 @@ fn shipped_ziggy_js_assets_match_provenance_and_are_script_safe() {
     assert!(!ROUTE_UMD_JS.to_ascii_lowercase().contains("</script"));
     assert!(!ROUTE_UMD_JS.contains('\u{2028}'));
     assert!(!ROUTE_UMD_JS.contains('\u{2029}'));
+}
+
+#[test]
+fn blade_generator_preserves_base_exporter_group_when_options_omit_group() {
+    let routes = RouteCollection::new()
+        .with_route(RouteDefinition::new("home", "home", ["GET"]))
+        .with_route(RouteDefinition::new("admin.users", "admin/users", ["GET"]));
+    let cfg = JsRoutesConfig::new()
+        .with_group("public", ["home"])
+        .with_group("admin", ["admin.*"]);
+
+    let exporter = JsRoutes::new(&routes, cfg, "https://example.test")
+        .unwrap()
+        .with_group("public");
+    let mut blade = BladeRouteGenerator::new(exporter);
+
+    let json_html = blade.generate(&BladeOptions::new().with_json(true)).unwrap();
+    assert!(json_html.contains("\"home\""));
+    assert!(!json_html.contains("admin.users"));
+
+    let script_html = blade.generate(&BladeOptions::new()).unwrap();
+    assert!(script_html.contains("\"home\""));
+    assert!(!script_html.contains("admin.users"));
+}
+
+#[test]
+fn route_cache_is_scoped_to_collection_and_middleware_policy() {
+    let cache = RouteCache::new();
+    let routes_a = RouteCollection::new()
+        .with_route(RouteDefinition::new("secret.a", "secret-a", ["GET"]).with_middleware(["auth", "admin"]));
+    let routes_b = RouteCollection::new().with_route(RouteDefinition::new("public.b", "b", ["GET"]));
+
+    let p_a_all = JsRoutes::with_cache(
+        &routes_a,
+        &cache,
+        JsRoutesConfig::new().with_middleware(MiddlewareFilter::All),
+        "https://example.test",
+    )
+    .unwrap()
+    .to_payload();
+    assert_eq!(p_a_all.routes["secret.a"].middleware, vec!["auth", "admin"]);
+
+    let p_a_none = JsRoutes::with_cache(
+        &routes_a,
+        &cache,
+        JsRoutesConfig::new().with_middleware(MiddlewareFilter::None),
+        "https://example.test",
+    )
+    .unwrap()
+    .to_payload();
+    assert!(p_a_none.routes["secret.a"].middleware.is_empty());
+
+    let p_b = JsRoutes::with_cache(&routes_b, &cache, JsRoutesConfig::new(), "https://example.test")
+        .unwrap()
+        .to_payload();
+    assert!(!p_b.routes.contains_key("secret.a"));
+    assert!(p_b.routes.contains_key("public.b"));
+}
+
+#[test]
+fn proto_route_name_preserves_own_enumerable_key_in_js_outputs() {
+    let routes = RouteCollection::new()
+        .with_route(RouteDefinition::new("__proto__", "proto-path", ["GET"]))
+        .with_route(RouteDefinition::new("home", "home", ["GET"]));
+    let payload = JsRoutes::new(&routes, JsRoutesConfig::new(), "https://example.test")
+        .unwrap()
+        .with_default("page", 2)
+        .with_default("active", true)
+        .to_payload();
+
+    assert_eq!(payload.defaults["page"], serde_json::json!(2));
+    assert_eq!(payload.defaults["active"], serde_json::json!(true));
+
+    let script = render_script(&payload, false, None, None).unwrap();
+    let merge = render_merge_script(&payload, None, None).unwrap();
+    let file = render_file(&payload, None).unwrap();
+
+    assert!(script.contains("const Ziggy=JSON.parse("));
+    assert!(
+        merge.contains("Object.defineProperties(Ziggy.routes,Object.getOwnPropertyDescriptors(JSON.parse(")
+    );
+    assert!(file.contains("const Ziggy = JSON.parse("));
+    assert!(file.contains(
+        "Object.defineProperties(Ziggy.routes, Object.getOwnPropertyDescriptors(window.Ziggy.routes))"
+    ));
+
+    if let Ok(output) = std::process::Command::new("node")
+        .arg("-e")
+        .arg(format!(
+            "{script_body}\n{merge_body}\nif (!Object.prototype.hasOwnProperty.call(Ziggy.routes, '__proto__')) process.exit(2);\nif (Object.getPrototypeOf(Ziggy.routes) !== Object.prototype) process.exit(3);\nif (Ziggy.routes['__proto__'].uri !== 'proto-path') process.exit(4);\nif (Ziggy.defaults.page !== 2 || Ziggy.defaults.active !== true) process.exit(5);",
+            script_body = script
+                .strip_prefix("<script type=\"text/javascript\">")
+                .unwrap()
+                .strip_suffix("</script>")
+                .unwrap(),
+            merge_body = merge
+                .strip_prefix("<script type=\"text/javascript\">")
+                .unwrap()
+                .strip_suffix("</script>")
+                .unwrap(),
+        ))
+        .output()
+    {
+        assert!(
+            output.status.success(),
+            "node verification failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn relative_output_rejects_symlinks_and_avoids_partial_writes_on_error() {
+    use std::os::unix::fs::symlink;
+
+    let base_dir = tempfile::tempdir().unwrap();
+    let outside_dir = tempfile::tempdir().unwrap();
+    let outside_file = outside_dir.path().join("victim.js");
+    std::fs::write(&outside_file, "ORIGINAL").unwrap();
+
+    let routes = RouteCollection::new().with_route(RouteDefinition::new("home", "home", ["GET"]));
+    let base = JsRoutes::new(&routes, JsRoutesConfig::new(), "https://example.test").unwrap();
+
+    let linked_dir = base_dir.path().join("resources");
+    symlink(outside_dir.path(), &linked_dir).unwrap();
+    let err = generate_files(
+        &base,
+        base_dir.path(),
+        &GenerateOptions::new().with_path("resources/victim.js"),
+        None,
+    )
+    .unwrap_err();
+    assert!(matches!(err, Error::InvalidPath { .. }));
+    assert_eq!(std::fs::read_to_string(&outside_file).unwrap(), "ORIGINAL");
+
+    let real_dir = base_dir.path().join("real");
+    std::fs::create_dir_all(&real_dir).unwrap();
+    symlink(&outside_file, real_dir.join("out.js")).unwrap();
+    let err = generate_files(
+        &base,
+        base_dir.path(),
+        &GenerateOptions::new().with_path("real/out.js"),
+        None,
+    )
+    .unwrap_err();
+    assert!(matches!(err, Error::InvalidPath { .. }));
+    assert_eq!(std::fs::read_to_string(&outside_file).unwrap(), "ORIGINAL");
+
+    let bad_formatters = OutputFormatters::new().with_types(|_| Err(Error::Formatter("boom".into())));
+    let err = generate_files(
+        &base,
+        base_dir.path(),
+        &GenerateOptions::new().with_path("real/atomic.js").with_types(),
+        Some(&bad_formatters),
+    )
+    .unwrap_err();
+    assert!(matches!(err, Error::Formatter(_)));
+    assert!(!real_dir.join("atomic.js").exists());
 }

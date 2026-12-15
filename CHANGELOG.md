@@ -8,4 +8,7 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ### Added
 
-- The package scaffold.
+- `laravel-rust-js-routes-core`: framework-free route export payload (`url`, `port`, `defaults`, `routes` with `uri`, `methods`, `parameters`, `bindings`, `wheres`, `domain`, and optional `middleware`), wildcard `only`/`except`/`groups` filtering, `<script>`-escaped `BladeRouteGenerator` (full-script, merge-script, and JSON modes with CSP nonce validation), file and TypeScript declaration generation (`generate_files`), and the verbatim `ziggy-js` helper (`route.umd.js`, `index.js`, `index.d.ts`) synced from `tightenco/ziggy` v2.7.0.
+- `laravel-rust-js-routes`: Laravel for Rust adapter importing `laravel::routing::RouteTable` via `from_route_table`, `JsRoutesService` and `JsRoutesServiceProvider` with atomic route reload caching, `routes_json_response` JSON endpoint helper, `ziggy:generate` console command (`--types`, `--types-only`, `--url`, `--group`, `--realpath`), and the optional `oxblade` `@routes` directive (`blade` feature).
+- Conformance suite verified against 45 fixtures generated from `tightenco/ziggy` v2.7.0 on PHP 8.5, security regression tests, threat model (`design/threat-model.md`), and three libFuzzer targets (`script_escape`, `filter_routes`, `blade_args`).
+- Package documentation and PHP migration notes in [docs/migrating-from-php.md](docs/migrating-from-php.md).

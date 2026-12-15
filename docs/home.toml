@@ -8,11 +8,11 @@ text = "Reads laravel::routing::RouteTable directly, extracting scoped {param:fi
 
 [[feature]]
 title = "Fail-closed route filtering"
-text = "Supports wildcard only, except, negative !patterns, and named groups while guaranteeing excluded routes never leak on conflicting filters or unknown groups."
+text = "Enforces global only and except alongside named groups, supports negative !patterns, and exports no routes on unknown or empty groups."
 
 [[feature]]
 title = "Script-safe HTML and CSP nonces"
-text = "Escapes <, >, &, U+2028, and U+2029 in every embedded JSON payload, validates CSP nonces against attribute breakout, and supports JSON-only script tags."
+text = "Built-in renderers escape <, >, &, U+2028, and U+2029, validate CSP nonces, preserve __proto__ own keys, and support JSON-only script tags."
 
 [[feature]]
 title = "oxblade @routes directive"

@@ -18,7 +18,7 @@ pub struct RoutePayload {
     /// Explicit port number parsed from `url`, or `None` (`null` in JSON).
     pub port: Option<u16>,
     /// Default URL parameters (serialized as `{}` when empty).
-    pub defaults: IndexMap<String, String>,
+    pub defaults: IndexMap<String, serde_json::Value>,
     /// Exported named routes keyed by route name.
     pub routes: IndexMap<String, ExportedRoute>,
 }
@@ -49,7 +49,7 @@ impl RoutePayload {
 pub struct JsRoutes {
     url: String,
     port: Option<u16>,
-    defaults: IndexMap<String, String>,
+    defaults: IndexMap<String, serde_json::Value>,
     config: JsRoutesConfig,
     group: Option<GroupSelection>,
     compiled_routes: IndexMap<String, ExportedRoute>,
@@ -115,15 +115,15 @@ impl JsRoutes {
     #[must_use]
     pub fn with_defaults(
         mut self,
-        defaults: impl IntoIterator<Item = (impl Into<String>, impl Into<String>)>,
+        defaults: impl IntoIterator<Item = (impl Into<String>, impl Into<serde_json::Value>)>,
     ) -> Self {
         self.defaults = defaults.into_iter().map(|(k, v)| (k.into(), v.into())).collect();
         self
     }
 
-    /// Add a single default URL parameter.
+    /// Add a single default URL parameter (string, number, boolean, or any JSON value).
     #[must_use]
-    pub fn with_default(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
+    pub fn with_default(mut self, key: impl Into<String>, value: impl Into<serde_json::Value>) -> Self {
         self.defaults.insert(key.into(), value.into());
         self
     }
@@ -139,8 +139,7 @@ impl JsRoutes {
     /// Filter the internal route set directly by wildcard patterns.
     ///
     /// PHP equivalent: `Ziggy::filter($filters, $include)`.
-    /// Unlike PHP, passing an empty slice with `include = true` fails closed and produces an
-    /// empty route set.
+    /// Passing an empty slice with `include = true` returns an empty route set.
     pub fn filter(
         &mut self,
         patterns: impl IntoIterator<Item = impl Into<String>>,

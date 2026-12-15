@@ -55,6 +55,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "crates/laravel-rust-js-routes-core/tests/security.rs::proto_route_name_preserves_own_enumerable_key_in_js_outputs",
   "conformance/fixtures/payload.json#payload-defaults-non-empty",
 ]
 
@@ -149,8 +150,9 @@ tests = [
 [[ability]]
 id = "payload.to_json"
 upstream = "Ziggy::toJson() / JsonSerializable serializes url, port, defaults and routes"
-status = "covered"
+status = "diverged"
 core = true
+reason = "Serializes compact UTF-8 JSON (plus to_script_json() for HTML script contexts) and always serializes an empty routes map as a JSON object {}."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
   "crates/laravel-rust-js-routes/tests/laravel.rs::routes_json_endpoint_serves_filtered_payload",
@@ -228,20 +230,24 @@ tests = [
 [[ability]]
 id = "filter.groups_single"
 upstream = "new Ziggy('group') / config('ziggy.groups.<name>') filters by a configured group"
-status = "covered"
+status = "diverged"
 core = true
+reason = "Global only and except filters always remain enforced when a group is selected, and empty group names always return an empty route map."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
+  "crates/laravel-rust-js-routes-core/tests/security.rs::route_filtering_fails_closed_and_never_leaks_excluded_routes",
   "conformance/fixtures/filtering.json#filter-group-single",
 ]
 
 [[ability]]
 id = "filter.groups_multiple"
 upstream = "new Ziggy(['g1', 'g2']) merges patterns across multiple configured groups"
-status = "covered"
+status = "diverged"
 core = true
+reason = "Global only and except filters remain enforced when multiple groups are selected, and any empty or unconfigured group name in the list returns an empty route map."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
+  "crates/laravel-rust-js-routes-core/tests/security.rs::route_filtering_fails_closed_and_never_leaks_excluded_routes",
   "conformance/fixtures/filtering.json#filter-group-multiple",
 ]
 
@@ -250,7 +256,7 @@ id = "filter.only_and_except_conflict"
 upstream = "Behaviour when both only and except filters are set"
 status = "diverged"
 core = true
-reason = "When both only and except are set in configuration or CLI options, both filters apply together so routes matching except are never exported."
+reason = "When both only and except are set in configuration or CLI options, both filters apply together so a route must match only and must not match except."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/security.rs::route_filtering_fails_closed_and_never_leaks_excluded_routes",
   "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
@@ -262,7 +268,7 @@ id = "filter.unconfigured_group"
 upstream = "Behaviour when an unconfigured group or empty only list is requested"
 status = "diverged"
 core = true
-reason = "Requesting an unconfigured group name or passing an empty only list exports an empty route set instead of exporting every route."
+reason = "Requesting an unconfigured group name, an empty group list, or an empty only list exports an empty route set."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/security.rs::route_filtering_fails_closed_and_never_leaks_excluded_routes",
   "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
@@ -335,10 +341,11 @@ id = "blade.script_escaping"
 upstream = "Safe escaping of JSON payloads and CSP nonces embedded in HTML <script> tags"
 status = "diverged"
 core = true
-reason = "Embedded JSON payloads escape <, >, &, U+2028, and U+2029 so script tags and comments cannot break out, and CSP nonces are restricted to [A-Za-z0-9+/=_-] (at most 512 bytes) and rejected with Error::InvalidNonce otherwise."
+reason = "Built-in renderers escape <, >, &, U+2028, and U+2029 in embedded JSON, preserve own-property semantics for __proto__ keys via JSON.parse and Object.defineProperties, and restrict CSP nonces to [A-Za-z0-9+/=_-] (at most 512 bytes) or return Error::InvalidNonce."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/security.rs::script_outputs_escape_script_close_html_comments_and_unicode_line_terminators",
   "crates/laravel-rust-js-routes-core/tests/security.rs::csp_nonce_rejects_attribute_breakout_and_control_characters",
+  "crates/laravel-rust-js-routes-core/tests/security.rs::proto_route_name_preserves_own_enumerable_key_in_js_outputs",
 ]
 
 [[ability]]
@@ -382,8 +389,9 @@ tests = [
 [[ability]]
 id = "command.generate_types"
 upstream = "ziggy:generate --types / --types-only writes TypeScript RouteList declaration file"
-status = "covered"
+status = "diverged"
 core = true
+reason = "Matches Ziggy's 4-space indented RouteList declaration format for non-empty route sets and writes valid TypeScript `interface RouteList {}` when zero routes are exported."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/conformance.rs::command_fixtures_match_php",
   "crates/laravel-rust-js-routes/tests/laravel.rs::service_provider_registers_service_and_ziggy_generate_command",

@@ -19,11 +19,10 @@ Configure route filtering, groups, middleware export, route naming, custom outpu
 ### Filtering rules
 
 - Wildcard `*` matches zero or more characters, case-sensitively (`posts.*` matches `posts.index` and `posts.show`).
-- Leading `!` negates a pattern (`["posts.*", "!posts.store"]` matches every `posts.*` route except `posts.store`).
-- When all patterns in a list start with `!`, matching routes are excluded from the full route set.
-- When both `only` and `except` are set, both apply together: a route must match `only` and must not match `except`.
-- An empty `only` list or an unconfigured group name exports an empty route set.
-- Selecting a configured group overrides `only` and `except` for that call so dedicated pages (such as an admin layout) can request their own route group.
+- Leading `!` negates a pattern in inclusion lists (`["posts.*", "!posts.store"]` matches every `posts.*` route except `posts.store`). When all patterns in an inclusion list start with `!`, matching routes are excluded from the current route set.
+- In `except` lists, any leading `!` is stripped consistently so adding another exclusion pattern never restores a previously excluded route.
+- Global `only` and `except` filters always apply together, including when a named group is selected, so routes excluded by configuration are never exported.
+- An empty `only` list, an empty group list (`@routes([])`), an empty group name (`--group ""`), or any unconfigured group name in a single or multi-group selection exports an empty route set.
 
 ## `RouteImportOptions`
 
@@ -31,7 +30,7 @@ Laravel for Rust identifies routes by their Rust handler function path instead o
 
 | Method | Behaviour |
 | --- | --- |
-| `RouteImportOptions::new()` | Auto-names named Rust handler functions (`a::b::show` -> `a.b.show`), skipping closures, views, redirects, and internal `laravel::` handlers. |
+| `RouteImportOptions::new()` | Auto-names named Rust handler functions (`a::b::show` -> `a.b.show`), skipping closures, views, redirects, and built-in framework handler prefixes (`laravel::workflow::`, `laravel::broadcast::`, `laravel::routing::`, `laravel_workflow::`, `laravel_http::`, `laravel_core::`, `laravel_broadcast::`). |
 | `.strip_prefix("my_app::handlers::")` | Strips matching module prefixes before replacing `::` with `.`. |
 | `.name(handler_fn, "posts.show")` | Assigns a compile-checked explicit route name to a Rust handler function. |
 | `.alias_handler("mod::fn", "posts.show")` | Assigns an explicit route name by handler path string. |

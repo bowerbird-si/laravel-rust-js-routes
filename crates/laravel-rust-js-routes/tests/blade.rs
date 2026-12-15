@@ -15,10 +15,11 @@ fn sample_service(skip_route_function: bool) -> Arc<JsRoutesService> {
     let routes = RouteCollection::new()
         .with_route(RouteDefinition::new("posts.index", "posts", ["GET"]))
         .with_route(RouteDefinition::new("posts.show", "posts/{post:slug}", ["GET"]))
-        .with_route(RouteDefinition::new("admin.users.index", "admin/users", ["GET"]));
+        .with_route(RouteDefinition::new("admin.users.index", "admin/users", ["GET"]))
+        .with_route(RouteDefinition::new("internal.debug", "_debug", ["GET"]));
 
     let config = JsRoutesConfig::new()
-        .with_except(["admin.*"])
+        .with_except(["internal.*"])
         .with_group("guest", ["posts.*"])
         .with_group("admin", ["admin.*"])
         .with_skip_route_function(skip_route_function);
@@ -49,7 +50,7 @@ fn routes_directive_renders_full_script_nonce_json_groups_and_merges() {
     assert!(full.starts_with("<script type=\"text/javascript\">const Ziggy="));
     assert!(full.ends_with(&format!(";{ROUTE_UMD_JS}</script>")));
     assert!(full.contains("posts.index"));
-    assert!(!full.contains("admin.users.index"));
+    assert!(!full.contains("internal.debug"));
 
     let with_nonce = env.render("nonce", ValueMap::new()).unwrap();
     assert!(with_nonce.starts_with("<script type=\"text/javascript\" nonce=\"csp-nonce-1\">"));

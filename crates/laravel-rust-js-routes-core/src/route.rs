@@ -1,9 +1,16 @@
 //! Route metadata types, URI placeholder parsing, and route collections.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
+
+static NEXT_COLLECTION_ID: AtomicU64 = AtomicU64::new(1);
+
+fn next_collection_id() -> u64 {
+    NEXT_COLLECTION_ID.fetch_add(1, Ordering::Relaxed)
+}
 
 /// A single application route definition before filtering and export.
 ///
@@ -144,16 +151,41 @@ pub struct ExportedRoute {
 ///
 /// PHP equivalent: `Ziggy::nameKeyedRoutes()`. Unnamed routes and `generated::*` routes are
 /// excluded, and fallback routes are ordered after all normal routes.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct RouteCollection {
+    id: u64,
     routes: Vec<RouteDefinition>,
 }
+
+impl Default for RouteCollection {
+    fn default() -> Self {
+        Self {
+            id: next_collection_id(),
+            routes: Vec::new(),
+        }
+    }
+}
+
+impl PartialEq for RouteCollection {
+    fn eq(&self, other: &Self) -> bool {
+        self.routes == other.routes
+    }
+}
+
+impl Eq for RouteCollection {}
 
 impl RouteCollection {
     /// Create an empty route collection.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Stable identifier for this route collection, used by [`RouteCache`] to prevent cross-collection
+    /// cache hits.
+    #[must_use]
+    pub(crate) const fn id(&self) -> u64 {
+        self.id
     }
 
     /// Push a route definition into the collection.
@@ -225,17 +257,28 @@ impl RouteCollection {
 impl FromIterator<RouteDefinition> for RouteCollection {
     fn from_iter<T: IntoIterator<Item = RouteDefinition>>(iter: T) -> Self {
         Self {
+            id: next_collection_id(),
             routes: iter.into_iter().collect(),
         }
     }
 }
 
+#[derive(Clone, Debug)]
+struct CachedEntry {
+    collection_id: u64,
+    middleware: crate::config::MiddlewareFilter,
+    routes: IndexMap<String, ExportedRoute>,
+}
+
 /// Thread-safe cache for compiled routes.
 ///
 /// PHP equivalent: `Ziggy::$cache` and `Ziggy::clearRoutes()`.
+/// Cache hits are scoped to both the originating [`RouteCollection`] and [`crate::MiddlewareFilter`]
+/// so reusing a cache across distinct collections or middleware settings cannot leak stale routes
+/// or middleware metadata.
 #[derive(Clone, Debug, Default)]
 pub struct RouteCache {
-    cached: Arc<RwLock<Option<IndexMap<String, ExportedRoute>>>>,
+    cached: Arc<RwLock<Option<CachedEntry>>>,
 }
 
 impl RouteCache {
@@ -252,20 +295,27 @@ impl RouteCache {
         }
     }
 
-    /// Return cached compiled routes, computing and storing them on a cache miss.
+    /// Return cached compiled routes for `collection` and `middleware_filter`, computing and
+    /// storing them on a cache miss.
     pub(crate) fn get_or_compile(
         &self,
         collection: &RouteCollection,
         middleware_filter: &crate::config::MiddlewareFilter,
     ) -> IndexMap<String, ExportedRoute> {
         if let Ok(guard) = self.cached.read()
-            && let Some(routes) = guard.as_ref()
+            && let Some(entry) = guard.as_ref()
+            && entry.collection_id == collection.id()
+            && &entry.middleware == middleware_filter
         {
-            return routes.clone();
+            return entry.routes.clone();
         }
         let compiled = collection.compile(middleware_filter);
         if let Ok(mut guard) = self.cached.write() {
-            *guard = Some(compiled.clone());
+            *guard = Some(CachedEntry {
+                collection_id: collection.id(),
+                middleware: middleware_filter.clone(),
+                routes: compiled.clone(),
+            });
         }
         compiled
     }

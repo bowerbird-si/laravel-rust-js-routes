@@ -1,9 +1,11 @@
 //! HTML `<script>` rendering, CSP nonce validation, script-safe JSON escaping, ES module file
 //! output, TypeScript `.d.ts` declaration generation, and custom output formatters.
 
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write as _;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use indexmap::IndexMap;
 use serde::Serialize;
@@ -176,6 +178,23 @@ impl OutputFormatters {
     }
 }
 
+fn payload_has_proto_key(payload: &RoutePayload) -> bool {
+    payload.defaults.contains_key("__proto__") || routes_have_proto_key(&payload.routes)
+}
+
+fn routes_have_proto_key(routes: &IndexMap<String, crate::route::ExportedRoute>) -> bool {
+    routes.iter().any(|(name, route)| {
+        name == "__proto__"
+            || route.wheres.contains_key("__proto__")
+            || route.bindings.contains_key("__proto__")
+    })
+}
+
+fn script_safe_json_string_literal(raw_json: &str) -> Result<String> {
+    let quoted = serde_json::to_string(raw_json)?;
+    Ok(escape_script_json(&quoted))
+}
+
 /// Render the full `<script type="text/javascript">` element with `const Ziggy=...;` and the
 /// optional `ziggy-js` `route()` helper.
 ///
@@ -191,9 +210,14 @@ pub fn render_script(
     if let Some(custom) = formatters.and_then(|f| f.script.as_ref()) {
         return custom(payload, route_fn, &nonce_attr);
     }
-    let json = payload.to_script_json()?;
+    let init = if payload_has_proto_key(payload) {
+        let lit = script_safe_json_string_literal(&payload.to_json()?)?;
+        format!("JSON.parse({lit})")
+    } else {
+        payload.to_script_json()?
+    };
     Ok(format!(
-        "<script type=\"text/javascript\"{nonce_attr}>const Ziggy={json};{route_fn}</script>"
+        "<script type=\"text/javascript\"{nonce_attr}>const Ziggy={init};{route_fn}</script>"
     ))
 }
 
@@ -209,6 +233,13 @@ pub fn render_merge_script(
     let nonce_attr = format_nonce_attr(nonce)?;
     if let Some(custom) = formatters.and_then(|f| f.merge_script.as_ref()) {
         return custom(payload, &nonce_attr);
+    }
+    if routes_have_proto_key(&payload.routes) {
+        let raw_routes = serde_json::to_string(&payload.routes)?;
+        let lit = script_safe_json_string_literal(&raw_routes)?;
+        return Ok(format!(
+            "<script type=\"text/javascript\"{nonce_attr}>Object.defineProperties(Ziggy.routes,Object.getOwnPropertyDescriptors(JSON.parse({lit})));</script>"
+        ));
     }
     let routes_json = payload.routes_to_script_json()?;
     Ok(format!(
@@ -235,6 +266,12 @@ pub fn render_json_tag(payload: &RoutePayload, formatters: Option<&OutputFormatt
 pub fn render_file(payload: &RoutePayload, formatters: Option<&OutputFormatters>) -> Result<String> {
     if let Some(custom) = formatters.and_then(|f| f.file.as_ref()) {
         return custom(payload);
+    }
+    if payload_has_proto_key(payload) {
+        let lit = script_safe_json_string_literal(&payload.to_json()?)?;
+        return Ok(format!(
+            "const Ziggy = JSON.parse({lit});\nif (typeof window !== 'undefined' && typeof window.Ziggy !== 'undefined') {{\n  Object.defineProperties(Ziggy.routes, Object.getOwnPropertyDescriptors(window.Ziggy.routes));\n}}\nexport {{ Ziggy }};\n"
+        ));
     }
     let json = payload.to_script_json()?;
     Ok(format!(
@@ -375,9 +412,15 @@ impl BladeRouteGenerator {
 
     /// Generate the HTML `<script>` output for one `@routes(...)` call.
     ///
+    /// Preserves any group already configured on the base [`JsRoutes`] exporter unless
+    /// `options.group` supplies an explicit override.
+    ///
     /// PHP equivalent: `BladeRouteGenerator::generate($group, $nonce, $json)`.
     pub fn generate(&mut self, options: &BladeOptions) -> Result<String> {
-        let exporter = self.base.clone().with_optional_group(options.group.clone());
+        let mut exporter = self.base.clone();
+        if let Some(group) = &options.group {
+            exporter = exporter.with_group(group.clone());
+        }
         let payload = exporter.to_payload();
 
         if options.json {
@@ -541,9 +584,9 @@ pub fn generate_files(
     let config = exporter.config();
 
     let raw_path = options.path.clone().unwrap_or_else(|| config.output_path.clone());
-    let resolved_initial = resolve_output_path(base_path, &raw_path, options.realpath)?;
+    let initial_target = resolve_target(base_path, &raw_path, options.realpath)?;
 
-    let effective_raw = if resolved_initial.is_dir() {
+    let effective_raw = if target_is_dir(&initial_target)? {
         let mut dir_path = raw_path;
         dir_path.push("ziggy");
         dir_path
@@ -553,19 +596,18 @@ pub fn generate_files(
 
     let stem = strip_js_ts_suffix(&effective_raw);
 
-    let mut js_path = None;
-    let mut types_path = None;
-
-    if !options.types_only {
+    // Validate all paths and render all outputs before writing any file to disk.
+    let js_plan = if !options.types_only {
         let target_raw = append_extension(&stem, ".js");
-        let target = resolve_output_path(base_path, &target_raw, options.realpath)?;
+        let target = resolve_target(base_path, &target_raw, options.realpath)?;
         let content = render_file(&payload, formatters)?;
-        write_file_ensuring_parent(&target, &content)?;
-        js_path = Some(target);
-    }
+        Some((target, content))
+    } else {
+        None
+    };
 
     let wants_types = options.types.is_some() || options.types_only;
-    if wants_types {
+    let types_plan = if wants_types {
         let target_raw = match &options.types {
             Some(Some(custom)) => custom.clone(),
             _ => config
@@ -573,16 +615,34 @@ pub fn generate_files(
                 .clone()
                 .unwrap_or_else(|| append_extension(&stem, ".d.ts")),
         };
-        let target = resolve_output_path(base_path, &target_raw, options.realpath)?;
+        let target = resolve_target(base_path, &target_raw, options.realpath)?;
         let content = render_types(&payload, formatters)?;
-        write_file_ensuring_parent(&target, &content)?;
-        types_path = Some(target);
-    }
+        Some((target, content))
+    } else {
+        None
+    };
+
+    let js_path = match js_plan {
+        Some((target, content)) => Some(write_target(&target, &content)?),
+        None => None,
+    };
+    let types_path = match types_plan {
+        Some((target, content)) => Some(write_target(&target, &content)?),
+        None => None,
+    };
 
     Ok(GeneratedFiles { js_path, types_path })
 }
 
-fn resolve_output_path(base_path: &Path, raw: &Path, realpath: bool) -> Result<PathBuf> {
+enum ResolvedTarget {
+    Contained {
+        canonical_base: PathBuf,
+        relative_parts: Vec<std::ffi::OsString>,
+    },
+    Realpath(PathBuf),
+}
+
+fn resolve_target(base_path: &Path, raw: &Path, realpath: bool) -> Result<ResolvedTarget> {
     if raw.as_os_str().is_empty() {
         return Err(Error::InvalidPath {
             path: raw.to_path_buf(),
@@ -590,15 +650,13 @@ fn resolve_output_path(base_path: &Path, raw: &Path, realpath: bool) -> Result<P
         });
     }
     if realpath {
-        return Ok(raw.to_path_buf());
+        return Ok(ResolvedTarget::Realpath(raw.to_path_buf()));
     }
-    // Mirror PHP's base_path($path), which trims leading slashes and joins onto base_path,
-    // while rejecting parent directory traversal (`..`).
-    let mut rel = PathBuf::new();
+    let mut parts = Vec::new();
     for component in raw.components() {
         match component {
             Component::RootDir | Component::CurDir => {}
-            Component::Normal(part) => rel.push(part),
+            Component::Normal(part) => parts.push(part.to_os_string()),
             Component::ParentDir => {
                 return Err(Error::InvalidPath {
                     path: raw.to_path_buf(),
@@ -614,13 +672,64 @@ fn resolve_output_path(base_path: &Path, raw: &Path, realpath: bool) -> Result<P
             }
         }
     }
-    if rel.as_os_str().is_empty() {
+    if parts.is_empty() {
         return Err(Error::InvalidPath {
             path: raw.to_path_buf(),
             reason: "output path resolved to base directory".to_owned(),
         });
     }
-    Ok(base_path.join(rel))
+    let canonical_base = fs::canonicalize(base_path).map_err(|source| Error::Io {
+        path: base_path.to_path_buf(),
+        source,
+    })?;
+    let mut probe = canonical_base.clone();
+    for part in &parts {
+        probe.push(part);
+        match fs::symlink_metadata(&probe) {
+            Ok(meta) => {
+                if meta.file_type().is_symlink() {
+                    return Err(Error::InvalidPath {
+                        path: probe,
+                        reason: "relative output path may not traverse or overwrite symlinks (pass --realpath for explicit paths)".to_owned(),
+                    });
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => break,
+            Err(source) => return Err(Error::Io { path: probe, source }),
+        }
+    }
+    Ok(ResolvedTarget::Contained {
+        canonical_base,
+        relative_parts: parts,
+    })
+}
+
+fn target_is_dir(target: &ResolvedTarget) -> Result<bool> {
+    match target {
+        ResolvedTarget::Realpath(path) => Ok(path.is_dir()),
+        ResolvedTarget::Contained {
+            canonical_base,
+            relative_parts,
+        } => {
+            let mut full = canonical_base.clone();
+            for part in relative_parts {
+                full.push(part);
+            }
+            match fs::symlink_metadata(&full) {
+                Ok(meta) => {
+                    if meta.file_type().is_symlink() {
+                        return Err(Error::InvalidPath {
+                            path: full,
+                            reason: "relative output path may not be a symlink".to_owned(),
+                        });
+                    }
+                    Ok(meta.is_dir())
+                }
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
+                Err(source) => Err(Error::Io { path: full, source }),
+            }
+        }
+    }
 }
 
 fn strip_js_ts_suffix(path: &Path) -> PathBuf {
@@ -639,17 +748,114 @@ fn append_extension(stem: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(os)
 }
 
-fn write_file_ensuring_parent(target: &Path, content: &str) -> Result<()> {
-    if let Some(parent) = target.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        fs::create_dir_all(parent).map_err(|source| Error::Io {
-            path: parent.to_path_buf(),
-            source,
-        })?;
+static NEXT_TMP_COUNTER: AtomicU64 = AtomicU64::new(1);
+
+fn write_target(target: &ResolvedTarget, content: &str) -> Result<PathBuf> {
+    match target {
+        ResolvedTarget::Realpath(path) => {
+            if let Some(parent) = path.parent()
+                && !parent.as_os_str().is_empty()
+            {
+                fs::create_dir_all(parent).map_err(|source| Error::Io {
+                    path: parent.to_path_buf(),
+                    source,
+                })?;
+            }
+            fs::write(path, content).map_err(|source| Error::Io {
+                path: path.clone(),
+                source,
+            })?;
+            Ok(path.clone())
+        }
+        ResolvedTarget::Contained {
+            canonical_base,
+            relative_parts,
+        } => {
+            let Some((file_name, parent_parts)) = relative_parts.split_last() else {
+                return Err(Error::InvalidPath {
+                    path: canonical_base.clone(),
+                    reason: "output path resolved to base directory".to_owned(),
+                });
+            };
+            let mut dir = canonical_base.clone();
+            for part in parent_parts {
+                dir.push(part);
+                match fs::symlink_metadata(&dir) {
+                    Ok(meta) => {
+                        if meta.file_type().is_symlink() {
+                            return Err(Error::InvalidPath {
+                                path: dir,
+                                reason: "relative output path may not traverse symlinks".to_owned(),
+                            });
+                        }
+                        if !meta.is_dir() {
+                            return Err(Error::InvalidPath {
+                                path: dir,
+                                reason: "parent path exists and is not a directory".to_owned(),
+                            });
+                        }
+                    }
+                    Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                        fs::create_dir(&dir).map_err(|source| Error::Io {
+                            path: dir.clone(),
+                            source,
+                        })?;
+                    }
+                    Err(source) => return Err(Error::Io { path: dir, source }),
+                }
+            }
+            let canonical_dir = fs::canonicalize(&dir).map_err(|source| Error::Io {
+                path: dir.clone(),
+                source,
+            })?;
+            if !canonical_dir.starts_with(canonical_base) {
+                return Err(Error::InvalidPath {
+                    path: canonical_dir,
+                    reason: "resolved parent directory escaped base_path".to_owned(),
+                });
+            }
+            let dest = canonical_dir.join(file_name);
+            if let Ok(meta) = fs::symlink_metadata(&dest)
+                && meta.file_type().is_symlink()
+            {
+                return Err(Error::InvalidPath {
+                    path: dest,
+                    reason: "relative output destination may not be a symlink".to_owned(),
+                });
+            }
+            let nonce = NEXT_TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+            let tmp_name = format!(".ziggy-tmp-{}-{nonce}", std::process::id());
+            let tmp_path = canonical_dir.join(tmp_name);
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&tmp_path)
+                .map_err(|source| Error::Io {
+                    path: tmp_path.clone(),
+                    source,
+                })?;
+            if let Err(source) = file.write_all(content.as_bytes()) {
+                let _ = fs::remove_file(&tmp_path);
+                return Err(Error::Io {
+                    path: tmp_path,
+                    source,
+                });
+            }
+            drop(file);
+            if let Ok(meta) = fs::symlink_metadata(&dest)
+                && meta.file_type().is_symlink()
+            {
+                let _ = fs::remove_file(&tmp_path);
+                return Err(Error::InvalidPath {
+                    path: dest,
+                    reason: "relative output destination may not be a symlink".to_owned(),
+                });
+            }
+            if let Err(source) = fs::rename(&tmp_path, &dest) {
+                let _ = fs::remove_file(&tmp_path);
+                return Err(Error::Io { path: dest, source });
+            }
+            Ok(dest)
+        }
     }
-    fs::write(target, content).map_err(|source| Error::Io {
-        path: target.to_path_buf(),
-        source,
-    })
 }

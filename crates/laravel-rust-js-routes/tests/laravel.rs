@@ -111,7 +111,8 @@ async fn service_provider_registers_service_and_ziggy_generate_command() {
             config.app.url = "https://example.test".to_owned();
             config.set(
                 JsRoutesConfig::new()
-                    .with_except(["admin.*"])
+                    .with_except(["internal.*"])
+                    .with_group("public", ["posts.*"])
                     .with_group("admin", ["admin.*"])
                     .with_middleware(MiddlewareFilter::None),
             );
@@ -119,7 +120,8 @@ async fn service_provider_registers_service_and_ziggy_generate_command() {
                 RouteImportOptions::new()
                     .name(handlers::posts::index, "posts.index")
                     .name(handlers::posts::show, "posts.show")
-                    .name(handlers::admin::users, "admin.users"),
+                    .name(handlers::admin::users, "admin.users")
+                    .name(handlers::files, "internal.files"),
             );
         })
         .with_routing(|routing, _| {
@@ -127,6 +129,7 @@ async fn service_provider_registers_service_and_ziggy_generate_command() {
                 router.get("/posts", handlers::posts::index);
                 router.get("/posts/{post:slug}", handlers::posts::show);
                 router.get("/admin/users", handlers::admin::users);
+                router.get("/internal/files", handlers::files);
             });
         })
         .create();
@@ -142,12 +145,12 @@ async fn service_provider_registers_service_and_ziggy_generate_command() {
     let js = fs::read_to_string(temp.path().join("resources/js/ziggy.js")).unwrap();
     assert!(js.contains("\"posts.index\""));
     assert!(js.contains("\"posts.show\""));
-    assert!(!js.contains("admin.users"));
+    assert!(!js.contains("internal.files"));
 
     let dts = fs::read_to_string(temp.path().join("resources/js/ziggy.d.ts")).unwrap();
     assert!(dts.contains("declare module 'ziggy-js'"));
     assert!(dts.contains("\"binding\": \"slug\""));
-    assert!(!dts.contains("admin.users"));
+    assert!(!dts.contains("internal.files"));
 
     // Run with `--group admin` and `--url`.
     app.command("ziggy:generate resources/js/admin.js --group admin --url https://admin.example.test:8443")
@@ -272,4 +275,38 @@ async fn service_provider_wires_routes_directive_into_oxblade_laravel() {
     assert!(html.contains("<script type=\"text/javascript\" nonce=\"srv-nonce\">const Ziggy="));
     assert!(html.contains("posts.index"));
     assert!(!html.contains("admin.users"));
+}
+
+#[test]
+fn concurrent_route_reload_never_publishes_withdrawn_routes_into_cache() {
+    use laravel_rust_js_routes::{RouteCollection, RouteDefinition};
+
+    let service = JsRoutesService::new(JsRoutesConfig::new(), "https://example.test")
+        .with_routes(RouteCollection::new().with_route(RouteDefinition::new("old.secret", "old", ["GET"])));
+
+    // Warm the initial cache with old.secret.
+    let before = service.exporter(None).unwrap().to_payload();
+    assert!(before.routes.contains_key("old.secret"));
+
+    // Concurrently read while replacing routes with only `public.home`.
+    let reader = service.clone();
+    let handle = std::thread::spawn(move || {
+        for _ in 0..200 {
+            let _ = reader.exporter(None).unwrap().to_payload();
+        }
+    });
+
+    for _ in 0..50 {
+        service.set_routes(RouteCollection::new().with_route(RouteDefinition::new(
+            "public.home",
+            "home",
+            ["GET"],
+        )));
+    }
+    handle.join().unwrap();
+
+    // After reload completes, withdrawn route must never reappear from the cache.
+    let after = service.exporter(None).unwrap().to_payload();
+    assert!(!after.routes.contains_key("old.secret"));
+    assert!(after.routes.contains_key("public.home"));
 }

@@ -9,7 +9,9 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+laravel-rust-js-routes = { path = "../crates/laravel-rust-js-routes" }
 laravel-rust-js-routes-core = { path = "../crates/laravel-rust-js-routes-core" }
+oxblade = { version = "0.6", default-features = false, features = ["check"] }
 
 [[bin]]
 name = "script_escape"
@@ -21,6 +23,13 @@ bench = false
 [[bin]]
 name = "filter_routes"
 path = "fuzz_targets/filter_routes.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "blade_args"
+path = "fuzz_targets/blade_args.rs"
 test = false
 doc = false
 bench = false

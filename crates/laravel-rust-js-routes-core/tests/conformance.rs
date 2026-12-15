@@ -262,6 +262,22 @@ fn filtering_fixtures_match_php_and_hardened_divergences() {
 
         match id {
             // Hardened fail-closed divergences:
+            "filter-group-single" => {
+                // Global `except: ["posts.*"]` remains enforced when selecting group `authors: ["home", "posts.*"]`.
+                let keys: Vec<&str> = actual_val["routes"]
+                    .as_object()
+                    .unwrap()
+                    .keys()
+                    .map(String::as_str)
+                    .collect();
+                assert_eq!(keys, vec!["home"], "case {id}");
+                assert!(
+                    exp["payload"]["routes"]
+                        .as_object()
+                        .unwrap()
+                        .contains_key("posts.index")
+                );
+            }
             "filter-both-only-and-except-php-reference" => {
                 // Both `only: ["home", "posts.*"]` and `except: ["posts.store"]` apply together.
                 let keys: Vec<&str> = actual_val["routes"]
@@ -448,7 +464,12 @@ fn command_fixtures_match_php() {
         for (rel, exp_content) in exp_files {
             let exp_str = exp_content.as_str().unwrap();
             let act_str = &actual_files[rel];
-            if rel.ends_with(".js") {
+            if id == "command-group-option" {
+                // Global `except: ["admin.*"]` remains enforced even when `--group admin` is passed.
+                assert!(act_str.contains("\"routes\":{}"), "case {id}");
+                assert!(!act_str.contains("admin.dashboard"), "case {id}");
+                assert!(exp_str.contains("admin.dashboard"), "case {id} php reference");
+            } else if rel.ends_with(".js") {
                 assert_js_file_equivalent(act_str, exp_str, id);
             } else if id == "command-types-empty" {
                 // Valid TypeScript empty interface `{}` instead of PHP's `[]`.

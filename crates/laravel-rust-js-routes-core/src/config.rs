@@ -59,8 +59,8 @@ impl<const N: usize> From<[&str; N]> for GroupSelection {
 ///
 /// PHP equivalent: `config/ziggy.php`.
 ///
-/// Unlike PHP, when both [`Self::only`] and [`Self::except`] are configured, both filters are
-/// applied together so excluded routes are never exposed.
+/// Both [`Self::only`] and [`Self::except`] are applied together whenever configured, and global
+/// filters remain enforced even when a named group is selected.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct JsRoutesConfig {

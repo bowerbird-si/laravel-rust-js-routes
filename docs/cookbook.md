@@ -112,17 +112,17 @@ pub async fn ziggy_json() -> laravel::Result<Response> {
 
 ## Recipe 4: Split public and admin route groups
 
-**Goal:** Hide admin routes from default pages while allowing authenticated admin layouts to merge admin routes on demand.
+**Goal:** Keep internal routes globally excluded while exposing distinct `public` and `admin` route groups to separate layouts.
 
 ```rust
 use laravel_rust_js_routes::JsRoutesConfig;
 
 fn routes_config() -> JsRoutesConfig {
     JsRoutesConfig::new()
-        .with_except(["admin.*", "internal.*"])
+        .with_except(["internal.*", "_debugbar.*"])
         .with_group("public", ["home", "posts.*"])
         .with_group("admin", ["admin.*"])
 }
 ```
 
-In your base layout, render `@routes('public', $nonce)`. In an admin child view within the same render, add `@routes('admin', $nonce)`: the second directive emits `<script type="text/javascript" nonce="...">Object.assign(Ziggy.routes,{...});</script>` rather than duplicating the `route()` helper.
+In your base layout, render `@routes('public', $nonce)`. In an admin child view within the same render, add `@routes('admin', $nonce)`: the second directive emits `<script type="text/javascript" nonce="...">Object.assign(Ziggy.routes,{...});</script>` rather than duplicating the `route()` helper, while `internal.*` and `_debugbar.*` remain excluded across every group.

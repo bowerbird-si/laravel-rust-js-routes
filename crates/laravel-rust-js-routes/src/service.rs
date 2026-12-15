@@ -17,6 +17,15 @@ use laravel_rust_js_routes_core::{
 use crate::command::ZiggyGenerateCommand;
 use crate::routes::{RouteImportOptions, from_route_table};
 
+/// Synchronized route collection + cache pair so replacing routes and publishing compiled cache
+/// entries are atomic with respect to one another.
+#[derive(Debug, Default)]
+struct ServiceRoutesState {
+    generation: u64,
+    collection: RouteCollection,
+    cache: RouteCache,
+}
+
 /// Container-bound service managing route export configuration, cached routes, and rendering.
 ///
 /// Bound in the application container by [`JsRoutesServiceProvider`] and shared between the
@@ -26,11 +35,10 @@ pub struct JsRoutesService {
     config: JsRoutesConfig,
     import_options: RouteImportOptions,
     formatters: OutputFormatters,
-    defaults: IndexMap<String, String>,
+    defaults: IndexMap<String, serde_json::Value>,
     fallback_url: String,
     base_path: PathBuf,
-    routes: Arc<RwLock<RouteCollection>>,
-    cache: RouteCache,
+    state: Arc<RwLock<ServiceRoutesState>>,
 }
 
 impl JsRoutesService {
@@ -44,8 +52,7 @@ impl JsRoutesService {
             defaults: IndexMap::new(),
             fallback_url: fallback_url.into(),
             base_path: PathBuf::from("."),
-            routes: Arc::new(RwLock::new(RouteCollection::new())),
-            cache: RouteCache::new(),
+            state: Arc::new(RwLock::new(ServiceRoutesState::default())),
         }
     }
 
@@ -67,7 +74,7 @@ impl JsRoutesService {
     #[must_use]
     pub fn with_defaults(
         mut self,
-        defaults: impl IntoIterator<Item = (impl Into<String>, impl Into<String>)>,
+        defaults: impl IntoIterator<Item = (impl Into<String>, impl Into<serde_json::Value>)>,
     ) -> Self {
         self.defaults = defaults.into_iter().map(|(k, v)| (k.into(), v.into())).collect();
         self
@@ -87,12 +94,13 @@ impl JsRoutesService {
         self
     }
 
-    /// Replace the stored [`RouteCollection`] and invalidate the compiled route cache.
+    /// Atomically replace the stored [`RouteCollection`] and invalidate the compiled route cache.
     pub fn set_routes(&self, collection: RouteCollection) {
-        if let Ok(mut guard) = self.routes.write() {
-            *guard = collection;
+        if let Ok(mut guard) = self.state.write() {
+            guard.generation = guard.generation.wrapping_add(1);
+            guard.collection = collection;
+            guard.cache = RouteCache::new();
         }
-        self.cache.clear();
     }
 
     /// Import routes from a Laravel for Rust [`RouteTable`] into this service and invalidate the cache.
@@ -103,7 +111,9 @@ impl JsRoutesService {
 
     /// Clear cached compiled routes. PHP equivalent: `Ziggy::clearRoutes()`.
     pub fn clear_routes(&self) {
-        self.cache.clear();
+        if let Ok(guard) = self.state.write() {
+            guard.cache.clear();
+        }
     }
 
     /// Return the active [`JsRoutesConfig`].
@@ -148,9 +158,16 @@ impl JsRoutesService {
     }
 
     /// Build a [`JsRoutes`] exporter using the service's cached routes and an explicit URL.
+    ///
+    /// Reads the collection and its generation-bound [`RouteCache`] together under the same lock
+    /// so an in-flight export can never publish stale routes after a concurrent [`Self::set_routes`].
     pub fn exporter_for_url(&self, group: Option<GroupSelection>, url: impl AsRef<str>) -> Result<JsRoutes> {
-        let collection = self.routes.read().map(|guard| guard.clone()).unwrap_or_default();
-        let exporter = JsRoutes::with_cache(&collection, &self.cache, self.config.clone(), url.as_ref())?
+        let (collection, cache) = self
+            .state
+            .read()
+            .map(|guard| (guard.collection.clone(), guard.cache.clone()))
+            .unwrap_or_else(|_| (RouteCollection::new(), RouteCache::new()));
+        let exporter = JsRoutes::with_cache(&collection, &cache, self.config.clone(), url.as_ref())?
             .with_optional_group(group)
             .with_defaults(self.defaults.clone());
         Ok(exporter)

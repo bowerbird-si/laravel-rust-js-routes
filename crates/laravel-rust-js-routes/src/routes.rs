@@ -14,8 +14,14 @@ pub const JS_ROUTES_JSON_CONTENT_TYPE: &str = "application/json; charset=utf-8";
 ///
 /// Laravel for Rust identifies routes by their Rust handler function path rather than string route
 /// names. By default [`from_route_table`] derives dot-separated names from named function handlers
-/// (stripping any configured [`Self::strip_prefixes`]) while skipping closures and non-handler
-/// targets unless explicitly aliased via [`Self::name`].
+/// (stripping any configured [`Self::strip_prefixes`]) while skipping closures, non-handler
+/// targets, and built-in framework handler prefixes (`laravel::workflow::`,
+/// `laravel::broadcast::`, `laravel::routing::`, `laravel_workflow::`, `laravel_http::`,
+/// `laravel_core::`, `laravel_broadcast::`) unless explicitly aliased via [`Self::name`].
+///
+/// If the same handler function is registered on multiple routes, each receives the same exported
+/// name and the last registration wins in the compiled map; give distinct handlers (or separate
+/// explicit [`RouteDefinition`] entries) when exporting multiple URIs.
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct RouteImportOptions {
