@@ -1,0 +1,72 @@
+tagline = "Rust port of tightenco/ziggy: export named Laravel routes to JavaScript with filtering, @routes, and ziggy:generate."
+lead = "Exports named Laravel for Rust routes as Ziggy JSON, script-safe HTML <script> tags with CSP nonces and JSON mode, an oxblade @routes directive, and ES module plus TypeScript .d.ts files via ziggy:generate. Ships the verbatim MIT ziggy-js v2.7.0 route() helper and is verified against 45 PHP-generated fixtures."
+install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-js-routes laravel-rust-js-routes"
+
+[[feature]]
+title = "Laravel route table import"
+text = "Reads laravel::routing::RouteTable directly, extracting scoped {param:field} bindings, wildcard {*param} constraints, domains, middleware, and fallback ordering."
+
+[[feature]]
+title = "Fail-closed route filtering"
+text = "Supports wildcard only, except, negative !patterns, and named groups while guaranteeing excluded routes never leak on conflicting filters or unknown groups."
+
+[[feature]]
+title = "Script-safe HTML and CSP nonces"
+text = "Escapes <, >, &, U+2028, and U+2029 in every embedded JSON payload, validates CSP nonces against attribute breakout, and supports JSON-only script tags."
+
+[[feature]]
+title = "oxblade @routes directive"
+text = "Registers @routes with blade:check type checking, plain-text rejection, and per-render Object.assign merge scripts for repeated calls."
+
+[[feature]]
+title = "ziggy:generate and TypeScript types"
+text = "Generates ES module ziggy.js and TypeScript RouteList ziggy.d.ts files with --types, --types-only, --url, --group, --only, --except, and --realpath."
+
+[[feature]]
+title = "Verbatim ziggy-js helper"
+text = "Bundles the MIT ziggy-js v2.7.0 route() helper synced from upstream with SHA-256 provenance and verified against 45 PHP parity fixtures."
+
+[[example]]
+title = "Render @routes with a CSP nonce"
+text = "Import Laravel routes, exclude admin routes, and emit a script-safe HTML tag with a CSP nonce."
+lang = "rust"
+code = """
+use laravel::Application;
+use laravel_rust_js_routes::{
+    BladeOptions, BladeRouteGenerator, JsRoutes, JsRoutesConfig, RouteImportOptions,
+    from_route_table,
+};
+
+async fn show_post() -> &'static str { "post" }
+async fn admin_users() -> &'static str { "admin" }
+
+fn render_routes(app: &Application) -> laravel_rust_js_routes::Result<String> {
+    let import = RouteImportOptions::new()
+        .name(show_post, "posts.show")
+        .name(admin_users, "admin.users");
+    let routes = from_route_table(app.routes(), &import);
+    let config = JsRoutesConfig::new().with_except(["admin.*"]);
+    let exporter = JsRoutes::new(&routes, config, "https://example.test")?;
+
+    let mut blade = BladeRouteGenerator::new(exporter);
+    blade.generate(&BladeOptions::new().with_nonce("nonce-abc123"))
+}
+"""
+
+[[example]]
+title = "Use the @routes directive in oxblade"
+text = "Register JsRoutesServiceProvider alongside BladeServiceProvider and call @routes in templates."
+lang = "blade"
+code = """
+<head>
+  @routes(nonce: $csp_nonce)
+</head>
+"""
+
+[[example]]
+title = "Generate JS and TypeScript definitions"
+text = "Run ziggy:generate to emit resources/js/ziggy.js and resources/js/ziggy.d.ts for Vite or SPAs."
+lang = "shellscript"
+code = """
+cargo run -- ziggy:generate --types --url https://example.test
+"""

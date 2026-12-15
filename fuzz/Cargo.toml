@@ -1,0 +1,26 @@
+[package]
+name = "laravel-rust-js-routes-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+laravel-rust-js-routes-core = { path = "../crates/laravel-rust-js-routes-core" }
+
+[[bin]]
+name = "script_escape"
+path = "fuzz_targets/script_escape.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "filter_routes"
+path = "fuzz_targets/filter_routes.rs"
+test = false
+doc = false
+bench = false
