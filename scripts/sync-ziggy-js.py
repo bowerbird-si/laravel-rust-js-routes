@@ -102,6 +102,14 @@ def build_provenance(upstream: dict[str, str], loaded: dict[str, bytes]) -> dict
         "commit": upstream["commit"],
         "license": upstream["license"],
         "repository": upstream["url"],
+        "bundled_dependencies": [
+            {
+                "name": "qs-esm",
+                "version": "8.0.2",
+                "license": "BSD-3-Clause",
+                "url": "https://www.npmjs.com/package/qs-esm",
+            }
+        ],
         "synced_by": "scripts/sync-ziggy-js.py",
         "files": file_entries,
     }

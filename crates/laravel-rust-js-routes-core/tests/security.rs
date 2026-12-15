@@ -67,7 +67,7 @@ fn script_outputs_escape_script_close_html_comments_and_unicode_line_terminators
 
 #[test]
 fn csp_nonce_rejects_attribute_breakout_and_control_characters() {
-    for good in ["nonce-abc123", "rAnd0m+/Base64==", "a.b_c-d", "0123456789abcdef"] {
+    for good in ["nonce-abc123", "rAnd0m+/Base64==", "a_b-c_d", "0123456789abcdef"] {
         assert_eq!(validate_nonce(Some(good)).unwrap(), Some(good));
     }
     assert_eq!(validate_nonce(None).unwrap(), None);
@@ -83,6 +83,10 @@ fn csp_nonce_rejects_attribute_breakout_and_control_characters() {
         "abc\0def",
         "abc\\def",
         "abc&quot;",
+        "abc.def",
+        "abc\u{0085}def",
+        "abc\u{00A0}def",
+        "abc\u{2028}def",
         &"a".repeat(513),
     ] {
         let err = validate_nonce(Some(bad)).unwrap_err();
@@ -138,11 +142,23 @@ fn route_filtering_fails_closed_and_never_leaks_excluded_routes() {
         .to_payload();
     assert!(single.routes.is_empty());
 
-    let multi = JsRoutes::new(&routes, cfg, "https://example.test")
+    let multi = JsRoutes::new(&routes, cfg.clone(), "https://example.test")
         .unwrap()
         .with_group(["typo1", "typo2"])
         .to_payload();
     assert!(multi.routes.is_empty());
+
+    let empty_list = JsRoutes::new(&routes, cfg.clone(), "https://example.test")
+        .unwrap()
+        .with_group(Vec::<String>::new())
+        .to_payload();
+    assert!(empty_list.routes.is_empty());
+
+    let empty_single = JsRoutes::new(&routes, cfg, "https://example.test")
+        .unwrap()
+        .with_group("")
+        .to_payload();
+    assert!(empty_single.routes.is_empty());
 
     // 4. Direct filter([], true) -> empty routes.
     let mut direct = JsRoutes::new(&routes, JsRoutesConfig::new(), "https://example.test").unwrap();

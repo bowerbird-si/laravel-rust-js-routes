@@ -80,7 +80,7 @@ Attach `OutputFormatters` to `Config` (or `BladeRouteGenerator::with_formatters`
 
 `laravel_rust_js_routes_core::Error` is `#[non_exhaustive]` with these variants:
 
-- `Error::InvalidNonce { reason }`: a CSP nonce contained characters outside `[A-Za-z0-9+/=._-]` or exceeded 512 bytes.
+- `Error::InvalidNonce { reason }`: a CSP nonce contained characters outside `[A-Za-z0-9+/=_-]` or exceeded 512 bytes.
 - `Error::InvalidUrl { url, reason }`: a base URL or `--url` override was empty or contained control characters.
 - `Error::InvalidPath { path, reason }`: a relative output path contained `..`, was empty, or included a drive prefix without `--realpath`.
 - `Error::Io { path, source }`: creating directories or writing a generated file failed.

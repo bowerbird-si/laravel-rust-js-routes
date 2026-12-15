@@ -335,7 +335,7 @@ id = "blade.script_escaping"
 upstream = "Safe escaping of JSON payloads and CSP nonces embedded in HTML <script> tags"
 status = "diverged"
 core = true
-reason = "Embedded JSON payloads escape <, >, &, U+2028, and U+2029 so script tags and comments cannot break out, and CSP nonces are restricted to [A-Za-z0-9+/=._-] (at most 512 bytes) and rejected with Error::InvalidNonce otherwise."
+reason = "Embedded JSON payloads escape <, >, &, U+2028, and U+2029 so script tags and comments cannot break out, and CSP nonces are restricted to [A-Za-z0-9+/=_-] (at most 512 bytes) and rejected with Error::InvalidNonce otherwise."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/security.rs::script_outputs_escape_script_close_html_comments_and_unicode_line_terminators",
   "crates/laravel-rust-js-routes-core/tests/security.rs::csp_nonce_rejects_attribute_breakout_and_control_characters",

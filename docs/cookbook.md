@@ -65,7 +65,7 @@ In `resources/views/layout.blade.html`:
 </html>
 ```
 
-**How it works and pitfalls:** Pass a fresh, cryptographically random base64 nonce per response matching your `Content-Security-Policy: script-src 'nonce-...'` header. Nonces with characters outside `[A-Za-z0-9+/=._-]` return a render error instead of writing unescaped HTML.
+**How it works and pitfalls:** Pass a fresh, cryptographically random base64 nonce per response matching your `Content-Security-Policy: script-src 'nonce-...'` header. Nonces with characters outside `[A-Za-z0-9+/=_-]` return a render error instead of writing unescaped HTML.
 
 ## Recipe 2: Generate ES modules and TypeScript types for Vite
 

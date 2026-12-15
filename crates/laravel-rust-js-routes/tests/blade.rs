@@ -34,6 +34,7 @@ fn routes_directive_renders_full_script_nonce_json_groups_and_merges() {
                 .view("full", "@routes")
                 .view("nonce", "@routes(nonce: 'csp-nonce-1')")
                 .view("group_single", "@routes('admin')")
+                .view("group_empty_list", "@routes([])")
                 .view("group_multi", "@routes(['guest', 'admin'], 'nonce-2')")
                 .view("json", "@routes(json: true)")
                 .view("repeated", "@routes('guest', 'n1')\n@routes('admin', 'n1')")
@@ -56,6 +57,11 @@ fn routes_directive_renders_full_script_nonce_json_groups_and_merges() {
     let admin_only = env.render("group_single", ValueMap::new()).unwrap();
     assert!(admin_only.contains("admin.users.index"));
     assert!(!admin_only.contains("posts.index"));
+
+    let empty_group_list = env.render("group_empty_list", ValueMap::new()).unwrap();
+    assert!(empty_group_list.contains("\"routes\":{}"));
+    assert!(!empty_group_list.contains("posts.index"));
+    assert!(!empty_group_list.contains("admin.users.index"));
 
     let multi = env.render("group_multi", ValueMap::new()).unwrap();
     assert!(multi.starts_with("<script type=\"text/javascript\" nonce=\"nonce-2\">"));

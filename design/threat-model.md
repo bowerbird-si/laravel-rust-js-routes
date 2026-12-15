@@ -27,7 +27,7 @@ Assets to protect:
 | --- | --- | --- |
 | Route definitions & `RouteTable` | Application-defined, may include dynamic `defaults` or request origin | Escaped for `<script>` contexts on every HTML/JS output |
 | Request origin (`Host` / `X-Forwarded-Host`) | Untrusted unless constrained by Laravel trusted proxies | Normalized; control characters rejected; escaped before embedding |
-| CSP `nonce` passed to `@routes` / `BladeOptions` | Application-supplied, sometimes sourced from headers or middleware | Strictly validated against `[A-Za-z0-9+/=._-]` (max 512 bytes) |
+| CSP `nonce` passed to `@routes` / `BladeOptions` | Application-supplied, sometimes sourced from headers or middleware | Strictly validated against `[A-Za-z0-9+/=_-]` (max 512 bytes) |
 | Filter configuration (`only`, `except`, `groups`) | Application-defined | Fail-closed evaluation; never widens access on conflict or typo |
 | CLI output paths (`ziggy:generate`) | Operator/build-tool input | Rejects `..` traversal unless `--realpath` is set |
 | `@routes` Blade arguments | Template author / view data | Typed validation, argument cap (256), rejected in plain-text views |

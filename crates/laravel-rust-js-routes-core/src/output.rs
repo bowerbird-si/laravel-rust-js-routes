@@ -41,7 +41,7 @@ pub fn escape_script_json(json: &str) -> String {
 /// Validate a CSP nonce for safe inclusion in a double-quoted HTML `nonce="..."` attribute.
 ///
 /// Returns `Ok(None)` when `nonce` is `None` or empty, `Ok(Some(value))` when valid, and
-/// `Err(Error::InvalidNonce)` when the nonce contains characters outside `[A-Za-z0-9+/=._-]` or
+/// `Err(Error::InvalidNonce)` when the nonce contains characters outside `[A-Za-z0-9+/=_-]` or
 /// exceeds 512 bytes.
 pub fn validate_nonce(nonce: Option<&str>) -> Result<Option<&str>> {
     let Some(value) = nonce else {
@@ -57,10 +57,10 @@ pub fn validate_nonce(nonce: Option<&str>) -> Result<Option<&str>> {
     }
     if !value
         .bytes()
-        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'.' | b'_' | b'-'))
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'_' | b'-'))
     {
         return Err(Error::InvalidNonce {
-            reason: "nonce may contain only ASCII alphanumeric characters and +/=._-".to_owned(),
+            reason: "nonce may contain only ASCII alphanumeric characters and +/=_-".to_owned(),
         });
     }
     Ok(Some(value))

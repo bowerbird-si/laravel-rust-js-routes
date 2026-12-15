@@ -5,6 +5,14 @@
   "commit": "332b33cdffae2a110312a19932f7344374653855",
   "license": "MIT",
   "repository": "https://github.com/tighten/ziggy",
+  "bundled_dependencies": [
+    {
+      "name": "qs-esm",
+      "version": "8.0.2",
+      "license": "BSD-3-Clause",
+      "url": "https://www.npmjs.com/package/qs-esm"
+    }
+  ],
   "synced_by": "scripts/sync-ziggy-js.py",
   "files": {
     "index.d.ts": {

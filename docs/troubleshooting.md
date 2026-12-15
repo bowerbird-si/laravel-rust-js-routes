@@ -6,7 +6,7 @@ Diagnose common errors from CSP nonce validation, route filtering, handler namin
 
 - **Symptom:** Rendering `@routes(nonce: ...)` or calling `BladeRouteGenerator::generate` fails with `invalid CSP nonce`.
 - **Cause:** The nonce contains quotes, spaces, angle brackets, control characters, or exceeds 512 bytes.
-- **Fix:** Pass a raw base64, base64url, hex, or UUID token containing only ASCII letters, digits, or `+/=._-`. Pass `None` or an empty string to omit the `nonce` attribute.
+- **Fix:** Pass a raw base64, base64url, hex, or UUID token containing only ASCII letters, digits, or `+/=_-`. Pass `None` or an empty string to omit the `nonce` attribute.
 
 ## A route is missing from exported JSON or `ziggy.js`
 

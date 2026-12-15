@@ -5,7 +5,7 @@ Trust boundaries, HTML `<script>` escaping, CSP nonce validation, fail-closed ro
 ## What this package enforces
 
 1. **HTML `<script>` context escaping:** Every JSON payload embedded into `<script>` tags (`render_script`, `render_merge_script`, `render_json_tag`) and ES module files (`render_file`) escapes `<` (`\u003C`), `>` (`\u003E`), `&` (`\u0026`), U+2028 (`\u2028`), and U+2029 (`\u2029`). Route metadata, default parameters, and URLs cannot close a `<script>` element or inject HTML comments.
-2. **Strict CSP nonce validation:** Nonces passed to `BladeOptions::with_nonce` or `@routes(nonce: ...)` must contain only `[A-Za-z0-9+/=._-]` and be at most 512 bytes. Invalid nonces return `Error::InvalidNonce` before mutating per-render state.
+2. **Strict CSP nonce validation:** Nonces passed to `BladeOptions::with_nonce` or `@routes(nonce: ...)` must contain only `[A-Za-z0-9+/=_-]` and be at most 512 bytes. Invalid nonces return `Error::InvalidNonce` before mutating per-render state.
 3. **Fail-closed route filtering:**
    - Setting both `only` and `except` applies both filters together so excluded routes are never exported.
    - Passing an empty `only` list or requesting an unconfigured group exports an empty route set.

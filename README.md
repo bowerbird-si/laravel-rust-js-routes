@@ -81,7 +81,7 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 - **Conflicting `only` and `except` filters (`filter.only_and_except_conflict`):** When both `only` and `except` are set in configuration or CLI options, both filters apply together so routes matching `except` are never exported.
 - **Unconfigured groups and empty `only` (`filter.unconfigured_group`):** Requesting an unconfigured group name or setting an empty `only` list exports an empty route set rather than exporting all routes.
-- **HTML `<script>` escaping and CSP nonce validation (`blade.script_escaping`):** JSON payloads embedded in `<script>` elements and generated `.js` files escape `<`, `>`, `&`, U+2028, and U+2029. CSP nonces must match `[A-Za-z0-9+/=._-]` (at most 512 bytes) or fail with `Error::InvalidNonce`.
+- **HTML `<script>` escaping and CSP nonce validation (`blade.script_escaping`):** JSON payloads embedded in `<script>` elements and generated `.js` files escape `<`, `>`, `&`, U+2028, and U+2029. CSP nonces must match `[A-Za-z0-9+/=_-]` (at most 512 bytes) or fail with `Error::InvalidNonce`.
 - **Implicit Eloquent route-model bindings (`payload.implicit_eloquent_bindings`):** Scoped `{param:field}` URI bindings are extracted automatically; additional binding keys are declared explicitly via `RouteImportOptions::with_binding` or `RouteDefinition::with_binding` because Rust does not perform runtime reflection over PHP Eloquent models.
 - **Laravel Folio (`payload.folio_routes`):** Laravel Folio is PHP-only and is not part of Laravel for Rust.
 - **Route naming and concurrent state:** Laravel for Rust routes are identified by handler path (`RouteImportOptions` supports automatic dot-naming and compile-checked `.name(handler, "...")` aliases). Repeated `@routes` merge state is tracked per render rather than in a global static.
@@ -123,6 +123,7 @@ Contributions of every size are welcome, including AI-assisted ones — please s
 
 - [`tightenco/ziggy`](https://github.com/tighten/ziggy) v2.7.0 (MIT) by Tighten Co. — upstream PHP package and parity oracle.
 - [`ziggy-js`](https://github.com/tighten/ziggy) v2.7.0 (MIT) by Tighten Co. — shipped verbatim via `scripts/sync-ziggy-js.py` (`dist/route.umd.js`, `dist/index.js`, `src/js/index.d.ts`).
+- [`qs-esm`](https://www.npmjs.com/package/qs-esm) v8.0.2 (BSD-3-Clause) — bundled inside `ziggy-js`'s `dist/route.umd.js` and `dist/index.js`.
 
 Third-party notices are preserved in [`NOTICE`](NOTICE).
 
