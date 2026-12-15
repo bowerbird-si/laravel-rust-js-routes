@@ -1,0 +1,13 @@
+{
+    "name": "bowerbird-si/laravel-rust-js-routes-conformance",
+    "description": "The PHP oracle for laravel-rust-js-routes's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "tightenco/ziggy": "v2.7.0"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
