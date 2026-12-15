@@ -1,12 +1,15 @@
 //! HTML `<script>` rendering, CSP nonce validation, script-safe JSON escaping, ES module file
 //! output, TypeScript `.d.ts` declaration generation, and custom output formatters.
 
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::Write as _;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use cap_std::fs::{Dir, OpenOptions as CapOpenOptions};
+#[cfg(unix)]
+use cap_std::fs::{OpenOptionsExt as _, PermissionsExt as _};
 use indexmap::IndexMap;
 use serde::Serialize;
 
@@ -178,8 +181,20 @@ impl OutputFormatters {
     }
 }
 
+fn json_value_has_proto_key(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::Object(map) => {
+            map.contains_key("__proto__") || map.values().any(json_value_has_proto_key)
+        }
+        serde_json::Value::Array(items) => items.iter().any(json_value_has_proto_key),
+        _ => false,
+    }
+}
+
 fn payload_has_proto_key(payload: &RoutePayload) -> bool {
-    payload.defaults.contains_key("__proto__") || routes_have_proto_key(&payload.routes)
+    payload.defaults.contains_key("__proto__")
+        || payload.defaults.values().any(json_value_has_proto_key)
+        || routes_have_proto_key(&payload.routes)
 }
 
 fn routes_have_proto_key(routes: &IndexMap<String, crate::route::ExportedRoute>) -> bool {
@@ -267,15 +282,14 @@ pub fn render_file(payload: &RoutePayload, formatters: Option<&OutputFormatters>
     if let Some(custom) = formatters.and_then(|f| f.file.as_ref()) {
         return custom(payload);
     }
-    if payload_has_proto_key(payload) {
+    let init = if payload_has_proto_key(payload) {
         let lit = script_safe_json_string_literal(&payload.to_json()?)?;
-        return Ok(format!(
-            "const Ziggy = JSON.parse({lit});\nif (typeof window !== 'undefined' && typeof window.Ziggy !== 'undefined') {{\n  Object.defineProperties(Ziggy.routes, Object.getOwnPropertyDescriptors(window.Ziggy.routes));\n}}\nexport {{ Ziggy }};\n"
-        ));
-    }
-    let json = payload.to_script_json()?;
+        format!("JSON.parse({lit})")
+    } else {
+        payload.to_script_json()?
+    };
     Ok(format!(
-        "const Ziggy = {json};\nif (typeof window !== 'undefined' && typeof window.Ziggy !== 'undefined') {{\n  Object.assign(Ziggy.routes, window.Ziggy.routes);\n}}\nexport {{ Ziggy }};\n"
+        "const Ziggy = {init};\nif (typeof window !== 'undefined' && typeof window.Ziggy !== 'undefined' && window.Ziggy.routes != null) {{\n  for (const [k, v] of Object.entries(window.Ziggy.routes)) {{\n    Object.defineProperty(Ziggy.routes, k, {{ value: v, writable: true, enumerable: true, configurable: true }});\n  }}\n}}\nexport {{ Ziggy }};\n"
     ))
 }
 
@@ -584,9 +598,25 @@ pub fn generate_files(
     let config = exporter.config();
 
     let raw_path = options.path.clone().unwrap_or_else(|| config.output_path.clone());
-    let initial_target = resolve_target(base_path, &raw_path, options.realpath)?;
+    let base_handle = if options.realpath {
+        None
+    } else {
+        let canonical_base = fs::canonicalize(base_path).map_err(|source| Error::Io {
+            path: base_path.to_path_buf(),
+            source,
+        })?;
+        let dir = Dir::open_ambient_dir(&canonical_base, cap_std::ambient_authority()).map_err(|source| {
+            Error::Io {
+                path: canonical_base.clone(),
+                source,
+            }
+        })?;
+        Some((canonical_base, dir))
+    };
 
-    let effective_raw = if target_is_dir(&initial_target)? {
+    let initial_target = resolve_target(base_handle.as_ref(), &raw_path, options.realpath)?;
+
+    let effective_raw = if target_is_dir(&initial_target, base_handle.as_ref())? {
         let mut dir_path = raw_path;
         dir_path.push("ziggy");
         dir_path
@@ -599,7 +629,7 @@ pub fn generate_files(
     // Validate all paths and render all outputs before writing any file to disk.
     let js_plan = if !options.types_only {
         let target_raw = append_extension(&stem, ".js");
-        let target = resolve_target(base_path, &target_raw, options.realpath)?;
+        let target = resolve_target(base_handle.as_ref(), &target_raw, options.realpath)?;
         let content = render_file(&payload, formatters)?;
         Some((target, content))
     } else {
@@ -615,7 +645,7 @@ pub fn generate_files(
                 .clone()
                 .unwrap_or_else(|| append_extension(&stem, ".d.ts")),
         };
-        let target = resolve_target(base_path, &target_raw, options.realpath)?;
+        let target = resolve_target(base_handle.as_ref(), &target_raw, options.realpath)?;
         let content = render_types(&payload, formatters)?;
         Some((target, content))
     } else {
@@ -623,11 +653,11 @@ pub fn generate_files(
     };
 
     let js_path = match js_plan {
-        Some((target, content)) => Some(write_target(&target, &content)?),
+        Some((target, content)) => Some(write_target(&target, base_handle.as_ref(), &content)?),
         None => None,
     };
     let types_path = match types_plan {
-        Some((target, content)) => Some(write_target(&target, &content)?),
+        Some((target, content)) => Some(write_target(&target, base_handle.as_ref(), &content)?),
         None => None,
     };
 
@@ -642,7 +672,11 @@ enum ResolvedTarget {
     Realpath(PathBuf),
 }
 
-fn resolve_target(base_path: &Path, raw: &Path, realpath: bool) -> Result<ResolvedTarget> {
+fn resolve_target(
+    base_handle: Option<&(PathBuf, Dir)>,
+    raw: &Path,
+    realpath: bool,
+) -> Result<ResolvedTarget> {
     if raw.as_os_str().is_empty() {
         return Err(Error::InvalidPath {
             path: raw.to_path_buf(),
@@ -652,6 +686,12 @@ fn resolve_target(base_path: &Path, raw: &Path, realpath: bool) -> Result<Resolv
     if realpath {
         return Ok(ResolvedTarget::Realpath(raw.to_path_buf()));
     }
+    let Some((canonical_base, base_dir)) = base_handle else {
+        return Err(Error::InvalidPath {
+            path: raw.to_path_buf(),
+            reason: "missing base directory handle for contained path".to_owned(),
+        });
+    };
     let mut parts = Vec::new();
     for component in raw.components() {
         match component {
@@ -678,55 +718,113 @@ fn resolve_target(base_path: &Path, raw: &Path, realpath: bool) -> Result<Resolv
             reason: "output path resolved to base directory".to_owned(),
         });
     }
-    let canonical_base = fs::canonicalize(base_path).map_err(|source| Error::Io {
-        path: base_path.to_path_buf(),
+    // Walk existing path components through the capability-anchored directory handle so symlinks
+    // are rejected before any file is written.
+    let mut current = base_dir.try_clone().map_err(|source| Error::Io {
+        path: canonical_base.clone(),
         source,
     })?;
-    let mut probe = canonical_base.clone();
-    for part in &parts {
-        probe.push(part);
-        match fs::symlink_metadata(&probe) {
+    let mut display = canonical_base.clone();
+    for (idx, part) in parts.iter().enumerate() {
+        display.push(part);
+        match current.symlink_metadata(part) {
             Ok(meta) => {
-                if meta.file_type().is_symlink() {
+                if meta.is_symlink() {
                     return Err(Error::InvalidPath {
-                        path: probe,
+                        path: display,
                         reason: "relative output path may not traverse or overwrite symlinks (pass --realpath for explicit paths)".to_owned(),
                     });
                 }
+                let is_last = idx + 1 == parts.len();
+                if !is_last {
+                    if !meta.is_dir() {
+                        return Err(Error::InvalidPath {
+                            path: display,
+                            reason: "parent path exists and is not a directory".to_owned(),
+                        });
+                    }
+                    current = current.open_dir(part).map_err(|source| Error::Io {
+                        path: display.clone(),
+                        source,
+                    })?;
+                }
             }
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => break,
-            Err(source) => return Err(Error::Io { path: probe, source }),
+            Err(source) => {
+                return Err(Error::Io {
+                    path: display,
+                    source,
+                });
+            }
         }
     }
     Ok(ResolvedTarget::Contained {
-        canonical_base,
+        canonical_base: canonical_base.clone(),
         relative_parts: parts,
     })
 }
 
-fn target_is_dir(target: &ResolvedTarget) -> Result<bool> {
+fn target_is_dir(target: &ResolvedTarget, base_handle: Option<&(PathBuf, Dir)>) -> Result<bool> {
     match target {
         ResolvedTarget::Realpath(path) => Ok(path.is_dir()),
         ResolvedTarget::Contained {
             canonical_base,
             relative_parts,
         } => {
-            let mut full = canonical_base.clone();
-            for part in relative_parts {
-                full.push(part);
+            let Some((_, base_dir)) = base_handle else {
+                return Ok(false);
+            };
+            let mut current = base_dir.try_clone().map_err(|source| Error::Io {
+                path: canonical_base.clone(),
+                source,
+            })?;
+            let mut display = canonical_base.clone();
+            let Some((last, parents)) = relative_parts.split_last() else {
+                return Ok(false);
+            };
+            for part in parents {
+                display.push(part);
+                match current.symlink_metadata(part) {
+                    Ok(meta) => {
+                        if meta.is_symlink() {
+                            return Err(Error::InvalidPath {
+                                path: display,
+                                reason: "relative output path may not traverse symlinks".to_owned(),
+                            });
+                        }
+                        if !meta.is_dir() {
+                            return Ok(false);
+                        }
+                        current = current.open_dir(part).map_err(|source| Error::Io {
+                            path: display.clone(),
+                            source,
+                        })?;
+                    }
+                    Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+                    Err(source) => {
+                        return Err(Error::Io {
+                            path: display,
+                            source,
+                        });
+                    }
+                }
             }
-            match fs::symlink_metadata(&full) {
+            display.push(last);
+            match current.symlink_metadata(last) {
                 Ok(meta) => {
-                    if meta.file_type().is_symlink() {
+                    if meta.is_symlink() {
                         return Err(Error::InvalidPath {
-                            path: full,
+                            path: display,
                             reason: "relative output path may not be a symlink".to_owned(),
                         });
                     }
                     Ok(meta.is_dir())
                 }
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
-                Err(source) => Err(Error::Io { path: full, source }),
+                Err(source) => Err(Error::Io {
+                    path: display,
+                    source,
+                }),
             }
         }
     }
@@ -750,7 +848,11 @@ fn append_extension(stem: &Path, suffix: &str) -> PathBuf {
 
 static NEXT_TMP_COUNTER: AtomicU64 = AtomicU64::new(1);
 
-fn write_target(target: &ResolvedTarget, content: &str) -> Result<PathBuf> {
+fn write_target(
+    target: &ResolvedTarget,
+    base_handle: Option<&(PathBuf, Dir)>,
+    content: &str,
+) -> Result<PathBuf> {
     match target {
         ResolvedTarget::Realpath(path) => {
             if let Some(parent) = path.parent()
@@ -771,88 +873,140 @@ fn write_target(target: &ResolvedTarget, content: &str) -> Result<PathBuf> {
             canonical_base,
             relative_parts,
         } => {
+            let Some((_, base_dir)) = base_handle else {
+                return Err(Error::InvalidPath {
+                    path: canonical_base.clone(),
+                    reason: "missing base directory handle for contained write".to_owned(),
+                });
+            };
             let Some((file_name, parent_parts)) = relative_parts.split_last() else {
                 return Err(Error::InvalidPath {
                     path: canonical_base.clone(),
                     reason: "output path resolved to base directory".to_owned(),
                 });
             };
-            let mut dir = canonical_base.clone();
+            let mut current = base_dir.try_clone().map_err(|source| Error::Io {
+                path: canonical_base.clone(),
+                source,
+            })?;
+            let mut display = canonical_base.clone();
             for part in parent_parts {
-                dir.push(part);
-                match fs::symlink_metadata(&dir) {
+                display.push(part);
+                match current.symlink_metadata(part) {
                     Ok(meta) => {
-                        if meta.file_type().is_symlink() {
+                        if meta.is_symlink() {
                             return Err(Error::InvalidPath {
-                                path: dir,
+                                path: display,
                                 reason: "relative output path may not traverse symlinks".to_owned(),
                             });
                         }
                         if !meta.is_dir() {
                             return Err(Error::InvalidPath {
-                                path: dir,
+                                path: display,
                                 reason: "parent path exists and is not a directory".to_owned(),
                             });
                         }
                     }
                     Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-                        fs::create_dir(&dir).map_err(|source| Error::Io {
-                            path: dir.clone(),
-                            source,
-                        })?;
+                        if let Err(source) = current.create_dir(part)
+                            && source.kind() != std::io::ErrorKind::AlreadyExists
+                        {
+                            return Err(Error::Io {
+                                path: display,
+                                source,
+                            });
+                        }
                     }
-                    Err(source) => return Err(Error::Io { path: dir, source }),
+                    Err(source) => {
+                        return Err(Error::Io {
+                            path: display,
+                            source,
+                        });
+                    }
                 }
+                // `cap-std`'s `open_dir` anchors the lookup to `current`'s open handle and
+                // refuses to escape `base_dir` even under concurrent directory swaps.
+                current = current.open_dir(part).map_err(|source| {
+                    if current.symlink_metadata(part).is_ok_and(|meta| meta.is_symlink()) {
+                        Error::InvalidPath {
+                            path: display.clone(),
+                            reason: "relative output path may not traverse symlinks".to_owned(),
+                        }
+                    } else {
+                        Error::Io {
+                            path: display.clone(),
+                            source,
+                        }
+                    }
+                })?;
             }
-            let canonical_dir = fs::canonicalize(&dir).map_err(|source| Error::Io {
-                path: dir.clone(),
-                source,
-            })?;
-            if !canonical_dir.starts_with(canonical_base) {
-                return Err(Error::InvalidPath {
-                    path: canonical_dir,
-                    reason: "resolved parent directory escaped base_path".to_owned(),
-                });
-            }
-            let dest = canonical_dir.join(file_name);
-            if let Ok(meta) = fs::symlink_metadata(&dest)
-                && meta.file_type().is_symlink()
-            {
-                return Err(Error::InvalidPath {
-                    path: dest,
-                    reason: "relative output destination may not be a symlink".to_owned(),
-                });
-            }
+            let dest = display.join(file_name);
+            let existing_perms = match current.symlink_metadata(file_name) {
+                Ok(meta) => {
+                    if meta.is_symlink() {
+                        return Err(Error::InvalidPath {
+                            path: dest,
+                            reason: "relative output destination may not be a symlink".to_owned(),
+                        });
+                    }
+                    if meta.is_dir() {
+                        return Err(Error::InvalidPath {
+                            path: dest,
+                            reason: "relative output destination exists and is a directory".to_owned(),
+                        });
+                    }
+                    Some(meta.permissions())
+                }
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+                Err(source) => return Err(Error::Io { path: dest, source }),
+            };
             let nonce = NEXT_TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
             let tmp_name = format!(".ziggy-tmp-{}-{nonce}", std::process::id());
-            let tmp_path = canonical_dir.join(tmp_name);
-            let mut file = OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&tmp_path)
+            let tmp_display = display.join(&tmp_name);
+            let mut open_opts = CapOpenOptions::new();
+            open_opts.write(true).create_new(true);
+            #[cfg(unix)]
+            if let Some(perms) = &existing_perms {
+                open_opts.mode(perms.mode() & 0o7777);
+            }
+            let mut file = current
+                .open_with(&tmp_name, &open_opts)
                 .map_err(|source| Error::Io {
-                    path: tmp_path.clone(),
+                    path: tmp_display.clone(),
                     source,
                 })?;
-            if let Err(source) = file.write_all(content.as_bytes()) {
-                let _ = fs::remove_file(&tmp_path);
+            if let Err(source) = file.write_all(content.as_bytes()).and_then(|()| file.flush()) {
+                drop(file);
+                let _ = current.remove_file(&tmp_name);
                 return Err(Error::Io {
-                    path: tmp_path,
+                    path: tmp_display,
+                    source,
+                });
+            }
+            #[cfg(unix)]
+            if let Some(perms) = existing_perms
+                && let Err(source) = file.set_permissions(perms)
+            {
+                drop(file);
+                let _ = current.remove_file(&tmp_name);
+                return Err(Error::Io {
+                    path: tmp_display,
                     source,
                 });
             }
             drop(file);
-            if let Ok(meta) = fs::symlink_metadata(&dest)
-                && meta.file_type().is_symlink()
+            if current
+                .symlink_metadata(file_name)
+                .is_ok_and(|meta| meta.is_symlink())
             {
-                let _ = fs::remove_file(&tmp_path);
+                let _ = current.remove_file(&tmp_name);
                 return Err(Error::InvalidPath {
                     path: dest,
                     reason: "relative output destination may not be a symlink".to_owned(),
                 });
             }
-            if let Err(source) = fs::rename(&tmp_path, &dest) {
-                let _ = fs::remove_file(&tmp_path);
+            if let Err(source) = current.rename(&tmp_name, &current, file_name) {
+                let _ = current.remove_file(&tmp_name);
                 return Err(Error::Io { path: dest, source });
             }
             Ok(dest)

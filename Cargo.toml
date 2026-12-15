@@ -13,6 +13,7 @@ homepage = "https://oss.bowerbird.si/js-routes/"
 authors = ["Bowerbird SI"]
 
 [workspace.dependencies]
+cap-std = "4"
 indexmap = { version = "2", features = ["serde"] }
 laravel-rust = { version = "0.3", default-features = false }
 oxblade = { version = "0.6", default-features = false, features = ["check"] }

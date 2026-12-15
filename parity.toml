@@ -163,10 +163,12 @@ tests = [
 [[ability]]
 id = "payload.cache_clear"
 upstream = "Ziggy::clearRoutes() caches compiled routes and clears the cache on demand"
-status = "covered"
+status = "diverged"
 core = false
+reason = "Caches compiled routes per collection identity and middleware policy and supports RouteCache::clear(), while automatically refreshing cache identity on RouteCollection::clone, push, and extend so mutated collections never serve stale routes."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/conformance.rs::payload_fixtures_match_php",
+  "crates/laravel-rust-js-routes-core/tests/security.rs::mutating_or_cloning_route_collection_invalidates_cache_identity",
   "conformance/fixtures/payload.json#payload-cache-clear",
 ]
 
@@ -206,10 +208,12 @@ tests = [
 [[ability]]
 id = "filter.except"
 upstream = "config('ziggy.except') / Ziggy::filter($patterns, false) excludes routes matching wildcard patterns"
-status = "covered"
+status = "diverged"
 core = true
+reason = "Matches wildcard exclusion patterns and strips one leading `!` from each entry in exclusion mode so mixing `!pattern` and ordinary exclusions never drops an exclusion."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/conformance.rs::filtering_fixtures_match_php_and_hardened_divergences",
+  "crates/laravel-rust-js-routes-core/tests/security.rs::route_filtering_fails_closed_and_never_leaks_excluded_routes",
   "conformance/fixtures/filtering.json#filter-except-config",
   "conformance/fixtures/filtering.json#filter-nested-dot-wildcards",
   "conformance/fixtures/filtering.json#filter-direct-method-exclude",
@@ -341,7 +345,7 @@ id = "blade.script_escaping"
 upstream = "Safe escaping of JSON payloads and CSP nonces embedded in HTML <script> tags"
 status = "diverged"
 core = true
-reason = "Built-in renderers escape <, >, &, U+2028, and U+2029 in embedded JSON, preserve own-property semantics for __proto__ keys via JSON.parse and Object.defineProperties, and restrict CSP nonces to [A-Za-z0-9+/=_-] (at most 512 bytes) or return Error::InvalidNonce."
+reason = "Built-in renderers escape <, >, &, U+2028, and U+2029 in embedded JSON, preserve own-property semantics for __proto__ keys at any depth via JSON.parse and own-property-safe merges (Object.defineProperties / Object.defineProperty), and restrict CSP nonces to [A-Za-z0-9+/=_-] (at most 512 bytes) or return Error::InvalidNonce."
 tests = [
   "crates/laravel-rust-js-routes-core/tests/security.rs::script_outputs_escape_script_close_html_comments_and_unicode_line_terminators",
   "crates/laravel-rust-js-routes-core/tests/security.rs::csp_nonce_rejects_attribute_breakout_and_control_characters",

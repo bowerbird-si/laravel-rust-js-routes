@@ -238,8 +238,15 @@ fn payload_fixtures_match_php() {
                         .cloned()
                         .collect();
 
+                // Deliberate cache-identity hardening: mutating `RouteCollection` via `push`/`extend`
+                // refreshes its cache identity immediately so stale routes are never served, while
+                // `cache.clear()` still clears the cached entries on demand.
                 assert_eq!(serde_json::json!(before), exp["before_keys"], "case {id} before");
-                assert_eq!(serde_json::json!(cached), exp["cached_keys"], "case {id} cached");
+                assert_eq!(
+                    serde_json::json!(cached),
+                    exp["after_clear_keys"],
+                    "case {id} refreshed on mutation"
+                );
                 assert_eq!(
                     serde_json::json!(after_clear),
                     exp["after_clear_keys"],
@@ -585,14 +592,16 @@ fn split_json_tag(html: &str) -> (&str, &str, &str) {
 
 fn assert_js_file_equivalent(actual: &str, expected: &str, id: &str) {
     let prefix = "const Ziggy = ";
-    let suffix = ";\nif (typeof window !== 'undefined' && typeof window.Ziggy !== 'undefined') {\n  Object.assign(Ziggy.routes, window.Ziggy.routes);\n}\nexport { Ziggy };\n";
+    let actual_suffix = ";\nif (typeof window !== 'undefined' && typeof window.Ziggy !== 'undefined' && window.Ziggy.routes != null) {\n  for (const [k, v] of Object.entries(window.Ziggy.routes)) {\n    Object.defineProperty(Ziggy.routes, k, { value: v, writable: true, enumerable: true, configurable: true });\n  }\n}\nexport { Ziggy };\n";
+    let expected_suffix = ";\nif (typeof window !== 'undefined' && typeof window.Ziggy !== 'undefined') {\n  Object.assign(Ziggy.routes, window.Ziggy.routes);\n}\nexport { Ziggy };\n";
     assert!(actual.starts_with(prefix), "case {id} js prefix");
-    assert!(actual.ends_with(suffix), "case {id} js suffix");
+    assert!(actual.ends_with(actual_suffix), "case {id} js suffix");
     assert!(expected.starts_with(prefix), "case {id} exp js prefix");
-    assert!(expected.ends_with(suffix), "case {id} exp js suffix");
-    let act_json: Value = serde_json::from_str(&actual[prefix.len()..actual.len() - suffix.len()]).unwrap();
+    assert!(expected.ends_with(expected_suffix), "case {id} exp js suffix");
+    let act_json: Value =
+        serde_json::from_str(&actual[prefix.len()..actual.len() - actual_suffix.len()]).unwrap();
     let exp_json: Value =
-        serde_json::from_str(&expected[prefix.len()..expected.len() - suffix.len()]).unwrap();
+        serde_json::from_str(&expected[prefix.len()..expected.len() - expected_suffix.len()]).unwrap();
     assert_eq!(act_json, exp_json, "case {id} js payload");
 }
 

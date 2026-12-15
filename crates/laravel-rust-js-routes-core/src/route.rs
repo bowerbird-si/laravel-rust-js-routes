@@ -151,10 +151,19 @@ pub struct ExportedRoute {
 ///
 /// PHP equivalent: `Ziggy::nameKeyedRoutes()`. Unnamed routes and `generated::*` routes are
 /// excluded, and fallback routes are ordered after all normal routes.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct RouteCollection {
     id: u64,
     routes: Vec<RouteDefinition>,
+}
+
+impl Clone for RouteCollection {
+    fn clone(&self) -> Self {
+        Self {
+            id: next_collection_id(),
+            routes: self.routes.clone(),
+        }
+    }
 }
 
 impl Default for RouteCollection {
@@ -190,6 +199,7 @@ impl RouteCollection {
 
     /// Push a route definition into the collection.
     pub fn push(&mut self, route: RouteDefinition) {
+        self.id = next_collection_id();
         self.routes.push(route);
     }
 
@@ -202,6 +212,7 @@ impl RouteCollection {
 
     /// Extend the collection with multiple route definitions.
     pub fn extend(&mut self, routes: impl IntoIterator<Item = RouteDefinition>) {
+        self.id = next_collection_id();
         self.routes.extend(routes);
     }
 

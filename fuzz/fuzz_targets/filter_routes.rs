@@ -31,12 +31,17 @@ fuzz_target!(|data: &[u8]| {
     let exporter = JsRoutes::new(&routes, cfg.clone(), "https://example.test").expect("valid");
     assert!(!exporter.to_payload().routes.contains_key("admin.secret"));
 
-    // 2. Selecting any group (valid, empty, or unknown) never leaks admin.secret.
+    // 2. Selecting any group (valid, empty, or guaranteed-unconfigured) never leaks admin.secret.
+    let unconfigured = if group_name == "unknown-group" {
+        "never-configured-group"
+    } else {
+        "unknown-group"
+    };
     for sel in [
         GroupSelection::Single(group_name.to_owned()),
         GroupSelection::Single(String::new()),
         GroupSelection::Many(Vec::new()),
-        GroupSelection::Many(vec!["public".to_owned(), "unknown-group".to_owned()]),
+        GroupSelection::Many(vec!["public".to_owned(), unconfigured.to_owned()]),
     ] {
         let grouped = JsRoutes::new(&routes, cfg.clone(), "https://example.test")
             .expect("valid")
@@ -44,7 +49,7 @@ fuzz_target!(|data: &[u8]| {
             .to_payload();
         assert!(!grouped.routes.contains_key("admin.secret"));
         if matches!(sel, GroupSelection::Single(ref s) if s.is_empty())
-            || matches!(sel, GroupSelection::Many(ref v) if v.is_empty() || v.iter().any(|g| g == "unknown-group"))
+            || matches!(sel, GroupSelection::Many(ref v) if v.is_empty() || v.iter().any(|g| g == unconfigured))
         {
             assert!(grouped.routes.is_empty());
         }

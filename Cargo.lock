@@ -1895,6 +1895,7 @@ dependencies = [
 name = "laravel-rust-js-routes-core"
 version = "0.1.0"
 dependencies = [
+ "cap-std",
  "indexmap",
  "serde",
  "serde_json",

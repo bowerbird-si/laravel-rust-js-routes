@@ -22,7 +22,7 @@ use crate::routes::{RouteImportOptions, from_route_table};
 #[derive(Debug, Default)]
 struct ServiceRoutesState {
     generation: u64,
-    collection: RouteCollection,
+    collection: Arc<RouteCollection>,
     cache: RouteCache,
 }
 
@@ -98,7 +98,7 @@ impl JsRoutesService {
     pub fn set_routes(&self, collection: RouteCollection) {
         if let Ok(mut guard) = self.state.write() {
             guard.generation = guard.generation.wrapping_add(1);
-            guard.collection = collection;
+            guard.collection = Arc::new(collection);
             guard.cache = RouteCache::new();
         }
     }
@@ -165,8 +165,8 @@ impl JsRoutesService {
         let (collection, cache) = self
             .state
             .read()
-            .map(|guard| (guard.collection.clone(), guard.cache.clone()))
-            .unwrap_or_else(|_| (RouteCollection::new(), RouteCache::new()));
+            .map(|guard| (Arc::clone(&guard.collection), guard.cache.clone()))
+            .unwrap_or_else(|_| (Arc::new(RouteCollection::new()), RouteCache::new()));
         let exporter = JsRoutes::with_cache(&collection, &cache, self.config.clone(), url.as_ref())?
             .with_optional_group(group)
             .with_defaults(self.defaults.clone());

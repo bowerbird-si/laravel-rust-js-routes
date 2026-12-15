@@ -15,6 +15,7 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+cap-std.workspace = true
 indexmap.workspace = true
 serde.workspace = true
 serde_json.workspace = true

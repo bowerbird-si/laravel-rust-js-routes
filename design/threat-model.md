@@ -44,8 +44,10 @@ Assets to protect:
   `__proto__` setter on an object literal.
 - **Mitigation**: All built-in renderers (`render_script`, `render_merge_script`,
   `render_json_tag`, `render_file`) pass serialized JSON through `escape_script_json` (`\u003C`,
-  `\u003E`, `\u0026`, `\u2028`, `\u2029`). When any key is `"__proto__"`, executable JS outputs
-  initialize with `JSON.parse(...)` and merge with `Object.defineProperties(..., Object.getOwnPropertyDescriptors(...))`.
+  `\u003E`, `\u0026`, `\u2028`, `\u2029`). When any key (including nested keys inside `defaults`)
+  is `"__proto__"`, executable JS outputs initialize with `JSON.parse(...)`; merge scripts use
+  `Object.defineProperties(..., Object.getOwnPropertyDescriptors(...))` and generated ES modules
+  always merge `window.Ziggy.routes` with `Object.defineProperty` over `Object.entries(...)`.
 - **Verification**: `tests/security.rs::script_outputs_escape_script_close_html_comments_and_unicode_line_terminators`,
   `tests/security.rs::proto_route_name_preserves_own_enumerable_key_in_js_outputs`, and
   `fuzz/fuzz_targets/script_escape.rs`.
@@ -73,8 +75,9 @@ Assets to protect:
   - Empty `only`, empty group lists (`@routes([])`), empty group names (`--group ""`), and any
     unconfigured group name in a single or multi-group selection export an empty route map.
   - `BladeRouteGenerator::generate` preserves the base exporter's group when `options.group` is `None`.
-  - `RouteCache` keys hits by `(collection_id, middleware_filter)`, and `JsRoutesService` replaces
-    its collection and cache atomically under one `RwLock`.
+  - `RouteCache` keys hits by `(collection_id, middleware_filter)` where `RouteCollection` allocates
+    a fresh identity on `Clone`, `push`, and `extend`, and `JsRoutesService` stores its collection
+    behind `Arc` and replaces collection and cache atomically under one `RwLock`.
   - `from_route_table` skips closures, non-handler targets, and built-in framework handler prefixes
     (`laravel::workflow::`, `laravel::broadcast::`, `laravel::routing::`, `laravel_workflow::`,
     `laravel_http::`, `laravel_core::`, `laravel_broadcast::`) unless explicitly aliased.
@@ -97,10 +100,12 @@ Assets to protect:
 - **Vector**: A relative output path containing `..` or traversing a symlink inside `base_path`
   could overwrite files outside the project root, or a failing `--types` step could leave a
   half-written `.js` file.
-- **Mitigation**: Without `--realpath`, `generate_files` rejects `..` and drive prefixes, inspects
-  every traversed path component and destination with `symlink_metadata`, verifies the canonical
-  parent stays inside canonical `base_path`, validates and renders all outputs before writing any
-  file, and writes via `create_new` + `rename`.
+- **Mitigation**: Without `--realpath`, `generate_files` rejects `..` and drive prefixes, opens a
+  capability-confined directory handle (`cap_std::fs::Dir`) for canonical `base_path`, walks
+  subdirectories via handle-anchored `symlink_metadata` / `create_dir` / `open_dir` rejecting
+  symlinks, validates and renders all outputs before writing any file, preserves existing Unix file
+  permission bits on rewrite, and commits each file atomically via handle-anchored `create_new` +
+  `rename`. Generating both `.js` and `.d.ts` commits the two files sequentially.
 - **Verification**: `tests/security.rs::relative_output_path_rejects_parent_traversal` and
   `tests/security.rs::relative_output_rejects_symlinks_and_avoids_partial_writes_on_error`.
 
