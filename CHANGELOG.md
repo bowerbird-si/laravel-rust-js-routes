@@ -6,6 +6,8 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
 ### Added
 
 - `laravel-rust-js-routes-core`: framework-free route export payload (`url`, `port`, `defaults`, `routes` with `uri`, `methods`, `parameters`, `bindings`, `wheres`, `domain`, and optional `middleware`), wildcard `only`/`except`/`groups` filtering, `<script>`-escaped `BladeRouteGenerator` (full-script, merge-script, and JSON modes with CSP nonce validation), file and TypeScript declaration generation (`generate_files`), and the verbatim `ziggy-js` helper (`route.umd.js`, `index.js`, `index.d.ts`) synced from `tightenco/ziggy` v2.7.0.

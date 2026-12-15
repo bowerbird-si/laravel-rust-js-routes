@@ -9,22 +9,22 @@ Install `laravel-rust-js-routes`, import routes from your Laravel for Rust route
 
 ## Installation
 
-Add the crate from Git before the first crates.io release:
+Add the Laravel adapter crate:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-js-routes laravel-rust-js-routes
+cargo add laravel-rust-js-routes
 ```
 
 If you do not use `oxblade` and only want the Laravel route importer and `ziggy:generate` command, disable default features:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-js-routes laravel-rust-js-routes --no-default-features
+cargo add laravel-rust-js-routes --no-default-features
 ```
 
 For a framework-free Rust service or build tool, add the core crate directly:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-js-routes laravel-rust-js-routes-core
+cargo add laravel-rust-js-routes-core
 ```
 
 ## Minimal example

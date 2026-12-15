@@ -1,7 +1,7 @@
 # laravel-rust-js-routes
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-js-routes/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-js-routes/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-rust-js-routes/blob/main/docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2045%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT AND BSD-3-Clause](https://img.shields.io/badge/licence-MIT%20AND%20BSD--3--Clause-blue?style=flat)](#status-and-licence)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-js-routes/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-js-routes/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-js-routes?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-js-routes) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-js-routes?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-js-routes) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2045%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT AND BSD-3-Clause](https://img.shields.io/badge/licence-MIT%20AND%20BSD--3--Clause-blue?style=flat)](#status-and-licence)
 <!-- /kit:badges -->
 
 Rust port of [`tightenco/ziggy`](https://github.com/tighten/ziggy) v2.7.0: exports named Laravel for Rust routes to JavaScript with wildcard `only`/`except`/`groups` filtering, script-safe `<script>` HTML output (with CSP nonces and JSON mode), an `oxblade` `@routes` directive, the `ziggy:generate` command (ES module and TypeScript `.d.ts` output), and the upstream `ziggy-js` `route()` helper.
@@ -90,10 +90,8 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 ## Installation and configuration
 
-Before the first crates.io release, install from Git:
-
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-js-routes laravel-rust-js-routes
+cargo add laravel-rust-js-routes
 ```
 
 Use `laravel-rust-js-routes-core` if you need the framework-free exporter without Laravel for Rust, or pass `--no-default-features` to omit the `oxblade` `@routes` directive.

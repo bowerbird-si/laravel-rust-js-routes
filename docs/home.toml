@@ -1,6 +1,6 @@
 tagline = "Rust port of tightenco/ziggy: export named Laravel routes to JavaScript with filtering, @routes, and ziggy:generate."
 lead = "Exports named Laravel for Rust routes as Ziggy JSON, script-safe HTML <script> tags with CSP nonces and JSON mode, an oxblade @routes directive, and ES module plus TypeScript .d.ts files via ziggy:generate. Ships the verbatim ziggy-js v2.7.0 route() helper and is verified against 45 PHP-generated fixtures."
-install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-js-routes laravel-rust-js-routes"
+install = "cargo add laravel-rust-js-routes"
 
 [[feature]]
 title = "Laravel route table import"
