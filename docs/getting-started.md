@@ -5,7 +5,7 @@ Install `laravel-rust-js-routes`, import routes from your Laravel for Rust route
 ## Prerequisites
 
 - Rust 1.99 or newer (edition 2024).
-- Laravel for Rust `0.3` (optional if you use the framework-free `laravel-rust-js-routes-core` crate).
+- Laravel for Rust `0.5` (optional if you use the framework-free `laravel-rust-js-routes-core` crate).
 
 ## Installation
 

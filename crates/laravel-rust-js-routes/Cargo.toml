@@ -22,7 +22,7 @@ blade = ["dep:oxblade", "dep:oxblade-laravel"]
 [dependencies]
 indexmap.workspace = true
 laravel-rust.workspace = true
-laravel-rust-js-routes-core = { version = "0.2.0", path = "../laravel-rust-js-routes-core" }
+laravel-rust-js-routes-core = { version = "0.3.0", path = "../laravel-rust-js-routes-core" }
 oxblade = { workspace = true, optional = true }
 oxblade-laravel = { workspace = true, optional = true }
 serde_json.workspace = true
